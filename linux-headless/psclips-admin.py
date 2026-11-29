@@ -90,7 +90,39 @@ def vault(name, payload=None):
 
 def settings():
     path = STATE / "settings.json"
-    return json.loads(path.read_bytes()) if path.exists() else {}
+    saved = json.loads(path.read_bytes()) if path.exists() else {}
+    return {"auto": True, "auto_photos": True, **saved}
+
+
+def update_settings(**changes):
+    with LOCK:
+        config = settings()
+        config.update(changes)
+        atomic(STATE / "settings.json", json.dumps(config).encode())
+    return config
+
+
+def set_auto_download(fields):
+    with LOCK:
+        config = settings()
+        now = time.time()
+        for key in ("auto", "auto_photos"):
+            if key not in fields:
+                continue
+            enabled = fields[key] == "on"
+            if enabled and not config.get(key):
+                config[key + "_since"] = now
+            config[key] = enabled
+        atomic(STATE / "settings.json", json.dumps(config).encode())
+    return config
+
+
+def auto_enabled(config):
+    return bool(config.get("auto") or config.get("auto_photos"))
+
+
+def password_required(config):
+    return config.get("web_password_required") is not False
 
 
 def admin_verifier():
@@ -474,12 +506,13 @@ def database():
     return db
 
 
-def is_new_video(row, cutoff):
-    if row["ugcType"] != 2:
+def is_new_capture(row, config):
+    key = {1: "auto_photos", 2: "auto"}.get(row["ugcType"])
+    if not key or not config.get(key) or unavailable(row):
         return False
     try:
         upload = datetime.fromisoformat(row["uploadDate"])
-        return upload.tzinfo is not None and upload.timestamp() >= cutoff
+        return upload.tzinfo is not None and upload.timestamp() >= config.get(key + "_since", 0)
     except (KeyError, TypeError, ValueError, OverflowError):
         return False
 
@@ -548,7 +581,7 @@ def sync(mode, selected=None):
         reason = str(exc) if isinstance(exc, Error) else "无法读取 WebDAV 配置"
         return f"禁止下载：{reason}"
     dest_id = hashlib.sha256((dav["url"] + "\0" + dav["user"]).encode()).hexdigest()
-    auto_since = settings().get("auto_since", 0) if mode == "auto" else 0
+    auto_config = settings() if mode == "auto" else {}
     saved = uploaded = failures = 0
     last_error = ""
     with database() as db:
@@ -560,7 +593,7 @@ def sync(mode, selected=None):
         downloads = []
         skipped = 0
         for identifier, (row, headers) in by_id.items():
-            if mode == "auto" and not is_new_video(row, auto_since):
+            if mode == "auto" and not is_new_capture(row, auto_config):
                 continue
             prior = history.get(identifier)
             if mode != "force" and prior and (prior[2] is not None or (LIBRARY / prior[0]).is_file()):
@@ -906,10 +939,10 @@ def worker():
             if mode != "cleanup" and batch is not None:
                 mode, selected = "batch", batch
             elif mode is None:
-                mode = "auto" if settings().get("auto") else "check"
+                mode = "auto" if auto_enabled(settings()) else "check"
             setstatus(job={"selected": "正在下载选中的素材", "force": "正在强制重新下载选中的素材",
                            "cleanup": "正在校验并清理本地视频", "batch": f"正在处理批量任务 #{selected}",
-                           "auto": "正在自动同步视频", "check": "正在检查云端"}[mode],
+                           "auto": "正在自动同步素材", "check": "正在检查云端"}[mode],
                       progress=None)
             result = sync(mode, selected)
         except Error as exc:
@@ -1103,7 +1136,7 @@ def gallery_payload():
     return {"revision": revision, "items": items}
 
 
-TRANSLATIONS = {'无法读写系统加密凭据': 'Cannot read or write encrypted system credentials', '用户名须为 1–32 个字母、数字、点、下划线或连字符': 'Use 1–32 letters, digits, periods, underscores, or hyphens for the username', '新密码须至少 12 个字符、最多 256 字节，不含控制字符': 'Use at least 12 characters and at most 256 bytes, without control characters', '两次输入的新密码不一致': 'The new passwords do not match', '当前管理密码不正确': 'The current admin password is incorrect', 'Sony 未返回可用令牌及有效期': 'Sony did not return usable tokens and expiration times', '令牌续期': 'Token refresh', 'Sony 拒绝续期，请重新授权': 'Sony rejected token refresh; sign in again', '刷新令牌已过期，请重新授权': 'The refresh token expired; sign in again', 'Sony 图库响应格式有变化': 'The Sony gallery response format changed', 'Sony 返回了重复或无效的图库分页': 'Sony returned a duplicate or invalid gallery cursor', '图库分页超出安全上限': 'The gallery paging limit was reached', '素材标题或游戏目录包含不安全字符，未改名、未下载': 'Unsafe characters in the title or game folder; the file was not renamed or downloaded', '未分类': 'Uncategorized', '未命名素材': 'Untitled capture', 'Sony 云端标记该素材处理失败，没有可下载文件': 'Sony marked this capture as a processing failure; no file is available', '没有可下载的原图或视频文件': 'No downloadable image or video is available', '磁盘空间不足或云端长度无效': 'Insufficient disk space or invalid file length', '从 Sony 下载': 'Downloading from Sony', '剩余空间不足，保留已有文件': 'Not enough free disk space; existing files were kept', '下载不完整': 'Incomplete download', '同名文件内容不同，未覆盖也未改名': 'A file with this name has different contents; it was not overwritten or renamed', 'Sony 下载经代理超时': 'Sony download timed out through the proxy', 'Sony 下载连接或本地存储出错': 'Sony download connection or local storage failed', '请填写完整 WebDAV 目录地址、用户名和密码': 'Enter the full WebDAV folder URL, username, and password', 'HTTP 仅允许私有 IPv4 地址，且须勾选允许明文传输': 'HTTP requires a private IPv4 address and explicit permission for cleartext transport', 'WebDAV 地址未返回目录列表': 'The WebDAV address did not return a directory listing', 'WebDAV 目录读取失败': 'WebDAV directory check failed', 'WebDAV 经代理连接超时': 'WebDAV connection timed out through the proxy', 'WebDAV 网络或证书验证失败': 'WebDAV network or certificate verification failed', 'WebDAV 未返回完整文件': 'WebDAV did not return a complete file', 'WebDAV 游戏目录不可用': 'The WebDAV game folder is unavailable', '检查 WebDAV 目标文件': 'Checking the WebDAV destination file', '上传到 WebDAV': 'Uploading to WebDAV', '从 WebDAV 回读校验': 'Reading back from WebDAV to verify', 'WebDAV 回读与本地文件不一致，未覆盖原文件': 'The WebDAV copy does not match the local file; the original was not overwritten', 'WebDAV 上传失败': 'WebDAV upload failed', 'WebDAV 经代理传输超时': 'WebDAV transfer timed out through the proxy', 'WebDAV 网络、本地文件或证书验证失败': 'WebDAV network, local file, or certificate verification failed', '准备传输': 'Preparing transfer', '暂时无法验证，请查看任务结果': 'Cannot verify the session right now; check the task status', '已更新云端数量': 'Cloud counts updated', '所选素材已不在 Sony 云端': 'The selected captures are no longer in the Sony cloud', '禁止下载：请先配置 WebDAV': 'Downloads are blocked until WebDAV is configured', '无法读取 WebDAV 配置': 'Cannot read WebDAV settings', '禁止下载': 'Downloads blocked', '连接 WebDAV': 'Connecting to WebDAV', '暂停下载': 'Downloads paused', '请检查 WebDAV 后重试': 'Check WebDAV and try again', '连接 Sony': 'Connecting to Sony', '本地已新增': 'Local files added:', 'WebDAV 已上传': 'uploaded to WebDAV:', '待上传文件已保留，请检查 WebDAV 后重试': 'Pending files were kept; check WebDAV and try again', '新增下载': 'New downloads:', 'WebDAV 保存并校验': 'verified on WebDAV:', '最后一条': 'Latest error', '未配置 WebDAV，未删除本地视频': 'WebDAV is not configured; no local videos were deleted', '检查本地视频': 'Checking local video', '本地文件不存在或路径不安全': 'The local file is missing or its path is unsafe', '本地视频内容已改变': 'The local video has changed', '校验 WebDAV 副本': 'Verifying the WebDAV copy', 'WebDAV 副本与本地不一致': 'The WebDAV copy does not match the local file', '本地文件在校验期间发生变化': 'The local file changed during verification', '已保留本地视频': 'the local video was kept', '本地或 WebDAV 读写异常': 'Local or WebDAV I/O error', '已删除': 'Deleted:', '个本地视频，释放': 'local videos; freed', '未删除': 'Kept:', '最近原因': 'Latest reason', '任务不存在、正在运行或已排队': 'The task does not exist, is running, or is already queued', '没有可重试的失败素材': 'No failed captures can be retried', '代理超时': 'Proxy timeout', 'WebDAV 失败': 'WebDAV failure', 'PS未上传': 'Not uploaded by PlayStation', '素材不可下载': 'Capture unavailable', '磁盘空间不足': 'Insufficient disk space', 'Sony 下载失败': 'Sony download failed', '排队等待 Sony': 'Waiting for Sony', '请配置 WebDAV': 'Configure WebDAV first', '读取 WebDAV 配置失败': 'Cannot read WebDAV settings', '排队等待 WebDAV': 'Waiting for WebDAV', '云端已移除': 'Removed from the cloud', 'Sony 图库已无此素材': 'This capture is no longer in the Sony gallery', '批量任务': 'Batch task', '已暂停': 'paused', '请在失败记录中重试。': 'Retry from the task history.', '完成，处理': 'completed; processed', '正在下载选中的素材': 'Downloading selected captures', '正在强制重新下载选中的素材': 'Redownloading selected captures', '正在校验并清理本地视频': 'Verifying and cleaning up local videos', '正在处理批量任务': 'Running batch task', '正在自动同步视频': 'Automatically syncing videos', '正在检查云端': 'Checking the cloud library', '任务失败：本地状态、网络或凭据异常；稍后重试': 'Task failed due to local state, the network, or credentials; try again later', '已有一批选中素材在排队，请等它开始后再提交': 'Another selection is already queued; wait until it starts', '请至少选择一项有效的云端素材': 'Select at least one available cloud capture', '云端图库尚未确认，请先刷新': 'The cloud library has not been verified; refresh it first', '所选素材已不在当前图库，请刷新后重选': 'Selected captures are no longer in the library; refresh and select them again', '请至少选中一个已上传的本地视频': 'Select at least one uploaded local video', '没有可清理的已上传本地视频': 'No uploaded local videos are eligible for cleanup', '正在检查 WebDAV 文件': 'Checking files on WebDAV', 'WebDAV 未配置': 'WebDAV not configured', '上次检查': 'Last checked', '部分文件无法确认': 'some files could not be verified', 'WebDAV 状态未知': 'WebDAV status unknown', '无法检查 WebDAV 状态': 'Cannot check WebDAV status', '登录或页面已过期，请刷新管理页后重试。': 'The session or page expired. Refresh and try again.', '正在提交任务…': 'Submitting task…', '正在提交…': 'Saving…', '已保存。': 'Saved.', '提交失败。': 'Could not save.', '请求超时或连接异常，请稍后重试。': 'Request timed out or the connection failed. Try again later.', '无法连接服务器。': 'Cannot connect to the server.', '无法保存自动下载设置。': 'Could not save auto-download settings.', 'WebDAV 已配置': 'WebDAV configured', '已配置（不显示已保存的凭据）': 'Configured; saved credentials are hidden', '尚未检查': 'Not checked yet', '已处理': 'Processed', '已跳过': 'Skipped', '跳过': 'Skipped', '暂时无法刷新状态，稍后自动重试。': 'Cannot refresh status right now. The page will retry automatically.', '排队中': 'Queued', '运行中': 'Running', '等待连接': 'Waiting for connection', '已结束': 'Finished', '强制重下': 'Redownload', '待处理': 'Pending', '立即重试连接': 'Retry connection now', '一键重试可恢复的失败项': 'Retry recoverable failures', '无法确认是否提交成功，请刷新任务记录后再试。': 'Could not confirm submission. Refresh the task list before trying again.', '最近失败尝试': 'Recent failed attempts', '暂无批量任务。': 'No batch tasks yet.', '当前筛选条件下没有素材。': 'No captures match this filter.', '暂无云端素材；可点击上方「刷新云端」。': 'No captures yet. Try Refresh cloud.', '可清理视频': 'Videos eligible for cleanup:', '点击预览': 'Open preview', '校验 WebDAV 副本后，永久删除选中的': 'Permanently delete the selected', '个本地视频？不会删除 WebDAV 或 Sony 文件。': 'local videos after verifying their WebDAV copies? Sony and WebDAV files will not be deleted.', '强制重新下载所选的': 'Redownload the selected', '项素材？': 'captures?', '无法确认任务是否提交成功，请先查看上方进度，再决定是否重试。': 'Could not confirm submission. Check transfer activity before retrying.', 'PS5 媒体图库': 'PS5 Media Gallery', '管理账号与密码': 'Admin account and password', '仅修改网页登录账号，不影响 SSH、Sony 或 WebDAV。': 'This changes only the web admin login, not SSH, Sony, or WebDAV.', '新用户名': 'New username', '当前管理密码': 'Current admin password', '新密码（至少 12 位）': 'New password (at least 12 characters)', '确认新密码': 'Confirm new password', '更新管理账号': 'Update admin account', '管理账号': 'Admin account', '点击配置 Sony 登录': 'Open Sony sign-in settings', '点击配置 WebDAV': 'Open WebDAV settings', '每 5 分钟自动下载新上传的视频': 'Check for newly uploaded videos every five minutes', '自动下载视频': 'Auto-download videos', '刷新云端': 'Refresh cloud', '检查 WebDAV': 'Check WebDAV', '系统设置': 'System Settings', '传输状态与任务记录': 'Transfer activity and task history', '上次更新': 'Last updated', '任务与失败记录': 'Task history', '任务整体进度': 'Overall task progress', '当前传输阶段进度': 'Current file progress', '正在读取任务…': 'Loading tasks…', '素材筛选': 'Filter captures', '本地存在': 'On this device', '选中可清理视频': 'Select cleanable videos', '取消选择': 'Clear selection', '下载选中': 'Download selected', '强制重新下载': 'Force redownload', '删除本地视频': 'Delete local videos', '正在读取云端素材…': 'Loading captures…', '只有仍在云端的素材可下载。清理仅删除已上传且 WebDAV 副本校验通过的本地视频，保留截图、WebDAV 文件和历史记录。': 'Only captures still in the Sony cloud can be downloaded. Cleanup removes local videos only after verifying their WebDAV copies; screenshots, WebDAV files, and history are kept.', 'Sony 账号登录': 'Sony sign-in', 'WebDAV 存储配置': 'WebDAV storage settings', 'WebDAV 存储': 'WebDAV storage', '低频配置项': 'Accounts and storage', '当前状态': 'Current status', '登录完成后复制 JSON 中的 npsso 值并导入。': 'After signing in, copy the npsso value from the JSON and import it.', '登录索尼账号': 'Sign in to Sony', '索尼会话接口': 'Open Sony session endpoint', '粘贴页面返回的 npsso': 'Paste the npsso value', '导入登录': 'Import session', '手动和自动下载均要求 WebDAV 可连接；上传失败会暂停后续下载。': 'Manual and automatic downloads require WebDAV. Upload failures pause further downloads.', '目标目录 URL': 'Destination folder URL', '允许局域网 HTTP（用户名和密码不经 TLS 加密）': 'Allow LAN HTTP (credentials are not encrypted)', '验证并保存': 'Test and save', 'Sony 授权成功，正在检查云端图库。': 'Sony authorization succeeded. Checking the gallery.', '已安排检查，稍后刷新页面。': 'Cloud refresh queued.', '已安排检查 WebDAV 文件，结果会自动更新。': 'WebDAV check queued. Results will update automatically.', '未知的下载方式': 'Unknown download mode', '已安排校验并清理': 'Cleanup and verification queued for', '已保存：': ' saved:', '项，重启后可续跑。': 'items; the task resumes after a restart.', '已重新排队': 'queued again', '重试': 'Retry', '个失败项。': 'failed items.', '自动下载已开启。': 'Automatic downloads enabled.', '自动下载已关闭；已经开始的任务会跑完。': 'Automatic downloads disabled. The current task will finish.', 'WebDAV 目录读取通过，配置已加密保存。上传权限在首次同步时验证。': 'WebDAV directory check passed. Credentials were saved encrypted. Upload permission is checked on the first sync.', '管理账号已更新，旧凭据立即失效。刷新页面并用新账号密码登录。': 'Admin account updated. Refresh and sign in with the new credentials.', '请求无效，或无法保存本地状态。': 'Invalid request or unable to save local state.', '清除已结束任务的失败明细？仍可重试的失败项会保留。': 'Clear failure details from completed tasks? Retryable failures will be kept.', '无法清除失败记录，请稍后重试。': 'Could not clear failure history. Try again later.', '清除失败记录': 'Clear failure history', '已清除': 'Cleared', '条历史失败记录；仍可重试的失败项已保留。': 'past failure records; retryable failures were kept.', '同名文件内容不同': 'a file with this name has different contents', '不安全字符': 'Unsafe characters', '没有可下载': 'No downloadable', '磁盘空间': 'disk space', '剩余空间': 'free disk space', '处理失败': 'processing failure', '不一致': 'does not match', '超时': 'timed out', '检查中': 'Checking', '等待检查': 'Waiting for check', '未登录': 'Signed out', '已登录': 'Signed in', '未配置': 'Not configured', '未确认': 'Unknown', '上传记录': 'Upload history', '上传文件': 'Backup file', '已上传': 'Uploaded', '未上传': 'Not uploaded', '云端图库': 'Cloud gallery', '云端': 'Cloud', '本地': 'Local', '视频': 'Videos', '截图': 'Screenshots', '全部': 'All', '全选': 'Select all', '已选': 'Selected', '关闭': 'Close', '用户名': 'Username', '密码': 'Password', '成功': 'Succeeded', '失败': 'Failed', '下载': 'Download', '秒': 's', '约剩': 'about', '总大小未知': 'unknown total size', '可重试': 'retryable', '任务': 'Task', '项': 'items', '个': 'files', '是': 'Yes', '否': 'No', '：': ': ', '；': '; ', '，': ', ', '。': '.'}
+TRANSLATIONS = {'无法读写系统加密凭据': 'Cannot read or write encrypted system credentials', '用户名须为 1–32 个字母、数字、点、下划线或连字符': 'Use 1–32 letters, digits, periods, underscores, or hyphens for the username', '新密码须至少 12 个字符、最多 256 字节，不含控制字符': 'Use at least 12 characters and at most 256 bytes, without control characters', '两次输入的新密码不一致': 'The new passwords do not match', '当前管理密码不正确': 'The current admin password is incorrect', 'Sony 未返回可用令牌及有效期': 'Sony did not return usable tokens and expiration times', '令牌续期': 'Token refresh', 'Sony 拒绝续期，请重新授权': 'Sony rejected token refresh; sign in again', '刷新令牌已过期，请重新授权': 'The refresh token expired; sign in again', 'Sony 图库响应格式有变化': 'The Sony gallery response format changed', 'Sony 返回了重复或无效的图库分页': 'Sony returned a duplicate or invalid gallery cursor', '图库分页超出安全上限': 'The gallery paging limit was reached', '素材标题或游戏目录包含不安全字符，未改名、未下载': 'Unsafe characters in the title or game folder; the file was not renamed or downloaded', '未分类': 'Uncategorized', '未命名素材': 'Untitled capture', 'Sony 云端标记该素材处理失败，没有可下载文件': 'Sony marked this capture as a processing failure; no file is available', '没有可下载的原图或视频文件': 'No downloadable image or video is available', '磁盘空间不足或云端长度无效': 'Insufficient disk space or invalid file length', '从 Sony 下载': 'Downloading from Sony', '剩余空间不足，保留已有文件': 'Not enough free disk space; existing files were kept', '下载不完整': 'Incomplete download', '同名文件内容不同，未覆盖也未改名': 'A file with this name has different contents; it was not overwritten or renamed', 'Sony 下载经代理超时': 'Sony download timed out through the proxy', 'Sony 下载连接或本地存储出错': 'Sony download connection or local storage failed', '请填写完整 WebDAV 目录地址、用户名和密码': 'Enter the full WebDAV folder URL, username, and password', 'HTTP 仅允许私有 IPv4 地址，且须勾选允许明文传输': 'HTTP requires a private IPv4 address and explicit permission for cleartext transport', 'WebDAV 地址未返回目录列表': 'The WebDAV address did not return a directory listing', 'WebDAV 目录读取失败': 'WebDAV directory check failed', 'WebDAV 经代理连接超时': 'WebDAV connection timed out through the proxy', 'WebDAV 网络或证书验证失败': 'WebDAV network or certificate verification failed', 'WebDAV 未返回完整文件': 'WebDAV did not return a complete file', 'WebDAV 游戏目录不可用': 'The WebDAV game folder is unavailable', '检查 WebDAV 目标文件': 'Checking the WebDAV destination file', '上传到 WebDAV': 'Uploading to WebDAV', '从 WebDAV 回读校验': 'Reading back from WebDAV to verify', 'WebDAV 回读与本地文件不一致，未覆盖原文件': 'The WebDAV copy does not match the local file; the original was not overwritten', 'WebDAV 上传失败': 'WebDAV upload failed', 'WebDAV 经代理传输超时': 'WebDAV transfer timed out through the proxy', 'WebDAV 网络、本地文件或证书验证失败': 'WebDAV network, local file, or certificate verification failed', '准备传输': 'Preparing transfer', '暂时无法验证，请查看任务结果': 'Cannot verify the session right now; check the task status', '已更新云端数量': 'Cloud counts updated', '所选素材已不在 Sony 云端': 'The selected captures are no longer in the Sony cloud', '禁止下载：请先配置 WebDAV': 'Downloads are blocked until WebDAV is configured', '无法读取 WebDAV 配置': 'Cannot read WebDAV settings', '禁止下载': 'Downloads blocked', '连接 WebDAV': 'Connecting to WebDAV', '暂停下载': 'Downloads paused', '请检查 WebDAV 后重试': 'Check WebDAV and try again', '连接 Sony': 'Connecting to Sony', '本地已新增': 'Local files added:', 'WebDAV 已上传': 'uploaded to WebDAV:', '待上传文件已保留，请检查 WebDAV 后重试': 'Pending files were kept; check WebDAV and try again', '新增下载': 'New downloads:', 'WebDAV 保存并校验': 'verified on WebDAV:', '最后一条': 'Latest error', '未配置 WebDAV，未删除本地视频': 'WebDAV is not configured; no local videos were deleted', '检查本地视频': 'Checking local video', '本地文件不存在或路径不安全': 'The local file is missing or its path is unsafe', '本地视频内容已改变': 'The local video has changed', '校验 WebDAV 副本': 'Verifying the WebDAV copy', 'WebDAV 副本与本地不一致': 'The WebDAV copy does not match the local file', '本地文件在校验期间发生变化': 'The local file changed during verification', '已保留本地视频': 'the local video was kept', '本地或 WebDAV 读写异常': 'Local or WebDAV I/O error', '已删除': 'Deleted:', '个本地视频，释放': 'local videos; freed', '未删除': 'Kept:', '最近原因': 'Latest reason', '任务不存在、正在运行或已排队': 'The task does not exist, is running, or is already queued', '没有可重试的失败素材': 'No failed captures can be retried', '代理超时': 'Proxy timeout', 'WebDAV 失败': 'WebDAV failure', 'PS未上传': 'Not uploaded by PlayStation', '素材不可下载': 'Capture unavailable', '磁盘空间不足': 'Insufficient disk space', 'Sony 下载失败': 'Sony download failed', '排队等待 Sony': 'Waiting for Sony', '请配置 WebDAV': 'Configure WebDAV first', '读取 WebDAV 配置失败': 'Cannot read WebDAV settings', '排队等待 WebDAV': 'Waiting for WebDAV', '云端已移除': 'Removed from the cloud', 'Sony 图库已无此素材': 'This capture is no longer in the Sony gallery', '批量任务': 'Batch task', '已暂停': 'paused', '请在失败记录中重试。': 'Retry from the task history.', '完成，处理': 'completed; processed', '正在下载选中的素材': 'Downloading selected captures', '正在强制重新下载选中的素材': 'Redownloading selected captures', '正在校验并清理本地视频': 'Verifying and cleaning up local videos', '正在处理批量任务': 'Running batch task', '正在自动同步视频': 'Automatically syncing videos', '正在自动同步素材': 'Automatically syncing captures', '正在检查云端': 'Checking the cloud library', '任务失败：本地状态、网络或凭据异常；稍后重试': 'Task failed due to local state, the network, or credentials; try again later', '已有一批选中素材在排队，请等它开始后再提交': 'Another selection is already queued; wait until it starts', '请至少选择一项有效的云端素材': 'Select at least one available cloud capture', '云端图库尚未确认，请先刷新': 'The cloud library has not been verified; refresh it first', '所选素材已不在当前图库，请刷新后重选': 'Selected captures are no longer in the library; refresh and select them again', '请至少选中一个已上传的本地视频': 'Select at least one uploaded local video', '没有可清理的已上传本地视频': 'No uploaded local videos are eligible for cleanup', '正在检查 WebDAV 文件': 'Checking files on WebDAV', 'WebDAV 未配置': 'WebDAV not configured', '上次检查': 'Last checked', '部分文件无法确认': 'some files could not be verified', 'WebDAV 状态未知': 'WebDAV status unknown', '无法检查 WebDAV 状态': 'Cannot check WebDAV status', '登录或页面已过期，请刷新管理页后重试。': 'The session or page expired. Refresh and try again.', '正在提交任务…': 'Submitting task…', '正在提交…': 'Saving…', '已保存。': 'Saved.', '提交失败。': 'Could not save.', '请求超时或连接异常，请稍后重试。': 'Request timed out or the connection failed. Try again later.', '无法连接服务器。': 'Cannot connect to the server.', '无法保存自动下载设置。': 'Could not save auto-download settings.', 'WebDAV 已配置': 'WebDAV configured', '已配置（不显示已保存的凭据）': 'Configured; saved credentials are hidden', '尚未检查': 'Not checked yet', '已处理': 'Processed', '已跳过': 'Skipped', '跳过': 'Skipped', '暂时无法刷新状态，稍后自动重试。': 'Cannot refresh status right now. The page will retry automatically.', '排队中': 'Queued', '运行中': 'Running', '等待连接': 'Waiting for connection', '已结束': 'Finished', '强制重下': 'Redownload', '待处理': 'Pending', '立即重试连接': 'Retry connection now', '一键重试可恢复的失败项': 'Retry recoverable failures', '无法确认是否提交成功，请刷新任务记录后再试。': 'Could not confirm submission. Refresh the task list before trying again.', '最近失败尝试': 'Recent failed attempts', '暂无批量任务。': 'No batch tasks yet.', '当前筛选条件下没有素材。': 'No captures match this filter.', '暂无云端素材；可点击上方「刷新云端」。': 'No captures yet. Try Refresh cloud.', '可清理视频': 'Videos eligible for cleanup:', '点击预览': 'Open preview', '校验 WebDAV 副本后，永久删除选中的': 'Permanently delete the selected', '个本地视频？不会删除 WebDAV 或 Sony 文件。': 'local videos after verifying their WebDAV copies? Sony and WebDAV files will not be deleted.', '强制重新下载所选的': 'Redownload the selected', '项素材？': 'captures?', '无法确认任务是否提交成功，请先查看上方进度，再决定是否重试。': 'Could not confirm submission. Check transfer activity before retrying.', 'PS5 媒体图库': 'PS5 Media Gallery', '管理账号与密码': 'Admin account and password', '仅修改网页登录账号，不影响 SSH、Sony 或 WebDAV。': 'This changes only the web admin login, not SSH, Sony, or WebDAV.', '新用户名': 'New username', '当前管理密码': 'Current admin password', '新密码（至少 12 位）': 'New password (at least 12 characters)', '确认新密码': 'Confirm new password', '更新管理账号': 'Update admin account', '管理账号': 'Admin account', '点击配置 Sony 登录': 'Open Sony sign-in settings', '点击配置 WebDAV': 'Open WebDAV settings', '每 5 分钟自动下载新上传的视频': 'Check for newly uploaded videos every five minutes', '每 5 分钟自动下载新上传的截图': 'Check for newly uploaded screenshots every five minutes', '自动下载视频': 'Auto-download videos', '自动下载截图': 'Auto-download screenshots', '自动下载设置已保存。': 'Automatic download preferences saved.', '局域网网页访问需要密码': 'Require a password for LAN web access', '关闭后，同一局域网中能访问此页面的设备都能管理应用。原密码保留，以便重新启用。': 'When disabled, any device on the same LAN that can reach this page can manage the app. The existing password is kept for re-enabling protection.', '保存访问设置': 'Save access settings', '网页登录密码已启用，刷新后请登录。': 'Web password protection is enabled. Refresh and sign in.', '网页登录密码已关闭，局域网内可直接打开。': 'Web password protection is disabled. The page is accessible directly on the LAN.', '刷新云端': 'Refresh cloud', '检查 WebDAV': 'Check WebDAV', '系统设置': 'System Settings', '传输状态与任务记录': 'Transfer activity and task history', '上次更新': 'Last updated', '任务与失败记录': 'Task history', '任务整体进度': 'Overall task progress', '当前传输阶段进度': 'Current file progress', '正在读取任务…': 'Loading tasks…', '素材筛选': 'Filter captures', '本地存在': 'On this device', '选中可清理视频': 'Select cleanable videos', '取消选择': 'Clear selection', '下载选中': 'Download selected', '强制重新下载': 'Force redownload', '删除本地视频': 'Delete local videos', '正在读取云端素材…': 'Loading captures…', '只有仍在云端的素材可下载。清理仅删除已上传且 WebDAV 副本校验通过的本地视频，保留截图、WebDAV 文件和历史记录。': 'Only captures still in the Sony cloud can be downloaded. Cleanup removes local videos only after verifying their WebDAV copies; screenshots, WebDAV files, and history are kept.', 'Sony 账号登录': 'Sony sign-in', 'WebDAV 存储配置': 'WebDAV storage settings', 'WebDAV 存储': 'WebDAV storage', '低频配置项': 'Accounts and storage', '当前状态': 'Current status', '登录完成后复制 JSON 中的 npsso 值并导入。': 'After signing in, copy the npsso value from the JSON and import it.', '登录索尼账号': 'Sign in to Sony', '索尼会话接口': 'Open Sony session endpoint', '粘贴页面返回的 npsso': 'Paste the npsso value', '导入登录': 'Import session', '手动和自动下载均要求 WebDAV 可连接；上传失败会暂停后续下载。': 'Manual and automatic downloads require WebDAV. Upload failures pause further downloads.', '目标目录 URL': 'Destination folder URL', '允许局域网 HTTP（用户名和密码不经 TLS 加密）': 'Allow LAN HTTP (credentials are not encrypted)', '验证并保存': 'Test and save', 'Sony 授权成功，正在检查云端图库。': 'Sony authorization succeeded. Checking the gallery.', '已安排检查，稍后刷新页面。': 'Cloud refresh queued.', '已安排检查 WebDAV 文件，结果会自动更新。': 'WebDAV check queued. Results will update automatically.', '未知的下载方式': 'Unknown download mode', '已安排校验并清理': 'Cleanup and verification queued for', '已保存：': ' saved:', '项，重启后可续跑。': 'items; the task resumes after a restart.', '已重新排队': 'queued again', '重试': 'Retry', '个失败项。': 'failed items.', '自动下载已开启。': 'Automatic downloads enabled.', '自动下载已关闭；已经开始的任务会跑完。': 'Automatic downloads disabled. The current task will finish.', 'WebDAV 目录读取通过，配置已加密保存。上传权限在首次同步时验证。': 'WebDAV directory check passed. Credentials were saved encrypted. Upload permission is checked on the first sync.', '管理账号已更新，旧凭据立即失效。刷新页面并用新账号密码登录。': 'Admin account updated. Refresh and sign in with the new credentials.', '请求无效，或无法保存本地状态。': 'Invalid request or unable to save local state.', '清除已结束任务的失败明细？仍可重试的失败项会保留。': 'Clear failure details from completed tasks? Retryable failures will be kept.', '无法清除失败记录，请稍后重试。': 'Could not clear failure history. Try again later.', '清除失败记录': 'Clear failure history', '已清除': 'Cleared', '条历史失败记录；仍可重试的失败项已保留。': 'past failure records; retryable failures were kept.', '同名文件内容不同': 'a file with this name has different contents', '不安全字符': 'Unsafe characters', '没有可下载': 'No downloadable', '磁盘空间': 'disk space', '剩余空间': 'free disk space', '处理失败': 'processing failure', '不一致': 'does not match', '超时': 'timed out', '检查中': 'Checking', '等待检查': 'Waiting for check', '未登录': 'Signed out', '已登录': 'Signed in', '未配置': 'Not configured', '未确认': 'Unknown', '上传记录': 'Upload history', '上传文件': 'Backup file', '已上传': 'Uploaded', '未上传': 'Not uploaded', '云端图库': 'Cloud gallery', '云端': 'Cloud', '本地': 'Local', '视频': 'Videos', '截图': 'Screenshots', '全部': 'All', '全选': 'Select all', '已选': 'Selected', '关闭': 'Close', '用户名': 'Username', '密码': 'Password', '成功': 'Succeeded', '失败': 'Failed', '下载': 'Download', '秒': 's', '约剩': 'about', '总大小未知': 'unknown total size', '可重试': 'retryable', '任务': 'Task', '项': 'items', '个': 'files', '是': 'Yes', '否': 'No', '：': ': ', '；': '; ', '，': ', ', '。': '.'}
 TRANSLATIONS_PATTERN = re.compile('|'.join(map(re.escape, sorted(TRANSLATIONS, key=len, reverse=True))))
 
 def tr(value, language):
@@ -1242,12 +1275,13 @@ PROGRESS_SCRIPT = r"""
     } catch { showToast("无法连接服务器。", true); }
     finally { btn.disabled = false; }
   });
-  el("auto-toggle").addEventListener("change", async () => {
-    const toggle = el("auto-toggle");
+  for (const [id, key] of [["auto-toggle", "auto"], ["auto-photos-toggle", "auto_photos"]]) {
+    const toggle = el(id);
+    toggle.addEventListener("change", async () => {
     const want = toggle.checked;
     toggle.disabled = true;
     try {
-      const res = await postForm("/auto", want ? {auto: "on"} : {});
+      const res = await postForm("/auto", {[key]: want ? "on" : "off"});
       showToast(res.message, !res.ok);
       if (!res.ok) toggle.checked = !want;
     } catch {
@@ -1256,7 +1290,8 @@ PROGRESS_SCRIPT = r"""
     } finally {
       toggle.disabled = false;
     }
-  });
+    });
+  }
 
   function applyDavState(hasDav) {
     el("gallery-form").dataset.dav = hasDav ? "1" : "0";
@@ -1294,6 +1329,7 @@ PROGRESS_SCRIPT = r"""
       if (psnPill) psnPill.dataset.state = psnOk ? "ok" : (s.auth === "检查中" ? "busy" : "warn");
       if (s.has_dav !== undefined) applyDavState(s.has_dav);
       if (s.auto !== undefined && !el("auto-toggle").disabled) el("auto-toggle").checked = !!s.auto;
+      if (s.auto_photos !== undefined && !el("auto-photos-toggle").disabled) el("auto-photos-toggle").checked = !!s.auto_photos;
       const dot = el("job-dot");
       if (dot) dot.dataset.busy = s.busy ? "1" : "0";
       text("cloud-videos", s.counts ? s.counts[0] : "—");
@@ -1629,7 +1665,9 @@ def page(message=""):
     with LOCK:
         st = dict(STATUS)
     video, pic = st["counts"] or ("—", "—")
-    checked = "checked" if settings().get("auto") else ""
+    config = settings()
+    checked = "checked" if config.get("auto") else ""
+    photos_checked = "checked" if config.get("auto_photos") else ""
     has_dav = (STATE / "webdav.cred").is_file()
     configured = "已配置（不显示已保存的凭据）" if has_dav else "未配置"
     psn_state = "ok" if st["auth"] == "已登录" else ("busy" if st["auth"] == "检查中" else "warn")
@@ -1643,9 +1681,15 @@ def page(message=""):
     admin_panel = ""
     if has_admin:
         username = esc(admin_verifier()[0])
+        password_checked = "checked" if password_required(config) else ""
         admin_panel = f"""<div class="settings-panel" data-panel="admin" hidden>
 <h3>管理账号与密码</h3>
 <p class="panel-desc">仅修改网页登录账号，不影响 SSH、Sony 或 WebDAV。</p>
+<form method="post" action="/web-password">{csrf}
+<label class="check-field"><input type="checkbox" name="required" {password_checked}><span>局域网网页访问需要密码</span></label>
+<p class="panel-desc">关闭后，同一局域网中能访问此页面的设备都能管理应用。原密码保留，以便重新启用。</p>
+<label class="field"><span>当前管理密码</span><input name="current_password" type="password" autocomplete="current-password" required></label>
+<button class="ps-btn">保存访问设置</button></form>
 <form method="post" action="/admin">{csrf}
 <label class="field"><span>新用户名</span><input name="username" autocomplete="username" value="{username}" required maxlength="32" pattern="[A-Za-z0-9_.\\-]+"></label>
 <label class="field"><span>当前管理密码</span><input name="current_password" type="password" autocomplete="current-password" required></label>
@@ -1937,6 +1981,7 @@ dialog::backdrop{{background:rgba(3,7,16,.78); backdrop-filter:blur(6px)}}
   </div>
   <div class="header-actions"><nav aria-label="Language" class="status-pills"><a class="ps-btn ps-btn-sm" href="/language/en" lang="en">EN</a><a class="ps-btn ps-btn-sm" href="/language/zh" lang="zh-CN">&#20013;&#25991;</a></nav>
     <label class="switch-pill" title="每 5 分钟自动下载新上传的视频"><input type="checkbox" id="auto-toggle" {checked}><span>自动下载视频</span></label>
+    <label class="switch-pill" title="每 5 分钟自动下载新上传的截图"><input type="checkbox" id="auto-photos-toggle" {photos_checked}><span>自动下载截图</span></label>
     <button type="button" class="ps-btn ps-btn-sm" id="btn-check-cloud">刷新云端</button>
     <button type="button" class="ps-btn ps-btn-sm" id="btn-check-dav">检查 WebDAV</button>
     <button type="button" class="ps-btn ps-btn-primary ps-btn-sm" data-open-settings="sony">系统设置<span class="alert-dot" id="settings-alert-dot"{alert_hidden}></span></button>
@@ -2167,12 +2212,13 @@ PROGRESS_SCRIPT_EN = r"""
     } catch { showToast("Cannot connect to the server.", true); }
     finally { btn.disabled = false; }
   });
-  el("auto-toggle").addEventListener("change", async () => {
-    const toggle = el("auto-toggle");
+  for (const [id, key] of [["auto-toggle", "auto"], ["auto-photos-toggle", "auto_photos"]]) {
+    const toggle = el(id);
+    toggle.addEventListener("change", async () => {
     const want = toggle.checked;
     toggle.disabled = true;
     try {
-      const res = await postForm("/auto", want ? {auto: "on"} : {});
+      const res = await postForm("/auto", {[key]: want ? "on" : "off"});
       showToast(res.message, !res.ok);
       if (!res.ok) toggle.checked = !want;
     } catch {
@@ -2181,7 +2227,8 @@ PROGRESS_SCRIPT_EN = r"""
     } finally {
       toggle.disabled = false;
     }
-  });
+    });
+  }
 
   function applyDavState(hasDav) {
     el("gallery-form").dataset.dav = hasDav ? "1" : "0";
@@ -2219,6 +2266,7 @@ PROGRESS_SCRIPT_EN = r"""
       if (psnPill) psnPill.dataset.state = psnOk ? "ok" : (s.auth === "Checking" ? "busy" : "warn");
       if (s.has_dav !== undefined) applyDavState(s.has_dav);
       if (s.auto !== undefined && !el("auto-toggle").disabled) el("auto-toggle").checked = !!s.auto;
+      if (s.auto_photos !== undefined && !el("auto-photos-toggle").disabled) el("auto-photos-toggle").checked = !!s.auto_photos;
       const dot = el("job-dot");
       if (dot) dot.dataset.busy = s.busy ? "1" : "0";
       text("cloud-videos", s.counts ? s.counts[0] : "—");
@@ -2554,7 +2602,9 @@ def page_en(message=""):
     with LOCK:
         st = localized_status(dict(STATUS), "en")
     video, pic = st["counts"] or ("—", "—")
-    checked = "checked" if settings().get("auto") else ""
+    config = settings()
+    checked = "checked" if config.get("auto") else ""
+    photos_checked = "checked" if config.get("auto_photos") else ""
     has_dav = (STATE / "webdav.cred").is_file()
     configured = "Configured; saved credentials are hidden" if has_dav else "Not configured"
     psn_state = "ok" if st["auth"] == "Signed in" else ("busy" if st["auth"] == "Checking" else "warn")
@@ -2568,9 +2618,15 @@ def page_en(message=""):
     admin_panel = ""
     if has_admin:
         username = esc(admin_verifier()[0])
+        password_checked = "checked" if password_required(config) else ""
         admin_panel = f"""<div class="settings-panel" data-panel="admin" hidden>
 <h3>Admin account and password</h3>
 <p class="panel-desc">This changes only the web admin login, not SSH, Sony, or WebDAV.</p>
+<form method="post" action="/web-password">{csrf}
+<label class="check-field"><input type="checkbox" name="required" {password_checked}><span>Require a password for LAN web access</span></label>
+<p class="panel-desc">When disabled, any device on the same LAN that can reach this page can manage the app. The existing password is kept for re-enabling protection.</p>
+<label class="field"><span>Current admin password</span><input name="current_password" type="password" autocomplete="current-password" required></label>
+<button class="ps-btn">Save access settings</button></form>
 <form method="post" action="/admin">{csrf}
 <label class="field"><span>New username</span><input name="username" autocomplete="username" value="{username}" required maxlength="32" pattern="[A-Za-z0-9_.\\-]+"></label>
 <label class="field"><span>Current admin password</span><input name="current_password" type="password" autocomplete="current-password" required></label>
@@ -2862,6 +2918,7 @@ dialog::backdrop{{background:rgba(3,7,16,.78); backdrop-filter:blur(6px)}}
   </div>
   <div class="header-actions"><nav aria-label="Language" class="status-pills"><a class="ps-btn ps-btn-sm" href="/language/en" lang="en">EN</a><a class="ps-btn ps-btn-sm" href="/language/zh" lang="zh-CN">&#20013;&#25991;</a></nav>
     <label class="switch-pill" title="Check for newly uploaded videos every five minutes"><input type="checkbox" id="auto-toggle" {checked}><span>Auto-download videos</span></label>
+    <label class="switch-pill" title="Check for newly uploaded screenshots every five minutes"><input type="checkbox" id="auto-photos-toggle" {photos_checked}><span>Auto-download screenshots</span></label>
     <button type="button" class="ps-btn ps-btn-sm" id="btn-check-cloud">Refresh cloud</button>
     <button type="button" class="ps-btn ps-btn-sm" id="btn-check-dav">Check WebDAV</button>
     <button type="button" class="ps-btn ps-btn-primary ps-btn-sm" data-open-settings="sony">System Settings<span class="alert-dot" id="settings-alert-dot"{alert_hidden}></span></button>
@@ -3014,8 +3071,9 @@ class Handler(BaseHTTPRequestHandler):
 
     def form_reply(self, status=200, notice=""):
         if self.headers.get("Accept") == "application/json":
+            config = settings()
             payload = {"message": tr(notice, self.language()), "has_dav": (STATE / "webdav.cred").is_file(),
-                       "auto": bool(settings().get("auto"))}
+                       "auto": bool(config.get("auto")), "auto_photos": bool(config.get("auto_photos"))}
             self.send_data(json.dumps(payload).encode(), "application/json", status=status)
         elif self.path == "/selected" and status == 200:
             self.redirect_home()
@@ -3046,6 +3104,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def authenticated(self):
         if not getattr(self.server, "lan", False):
+            return True
+        if not password_required(settings()):
             return True
         try:
             auth = self.headers.get("Authorization", "")
@@ -3099,7 +3159,9 @@ class Handler(BaseHTTPRequestHandler):
                 snapshot["progress"] = {k: v for k, v in snapshot["progress"].items()
                                         if k not in ("sampled", "started")}
             snapshot["has_dav"] = (STATE / "webdav.cred").is_file()
-            snapshot["auto"] = bool(settings().get("auto"))
+            config = settings()
+            snapshot["auto"] = bool(config.get("auto"))
+            snapshot["auto_photos"] = bool(config.get("auto_photos"))
             self.send_data(json.dumps(localized_status(snapshot, self.language())).encode(), "application/json")
         elif self.path == "/progress.js":
             self.send_data(PROGRESS_SCRIPT_EN if self.language() == "en" else PROGRESS_SCRIPT,
@@ -3285,15 +3347,20 @@ class Handler(BaseHTTPRequestHandler):
                 count = clear_failure_history()
                 notice = f"已清除 {count} 条历史失败记录；仍可重试的失败项已保留。"
             elif self.path == "/auto":
-                enabled = fields.get("auto") == "on"
-                with LOCK:
-                    old = settings()
-                    since = old.get("auto_since", time.time()) if old.get("auto") else time.time()
-                    atomic(STATE / "settings.json", json.dumps(
-                        {"auto": enabled, "auto_since": since} if enabled else {"auto": False}
-                    ).encode())
-                queue("auto" if enabled else "check")
-                notice = "自动下载已开启。" if enabled else "自动下载已关闭；已经开始的任务会跑完。"
+                if not any(key in fields for key in ("auto", "auto_photos")):
+                    raise Error("请求无效，或无法保存本地状态。")
+                config = set_auto_download(fields)
+                queue("auto" if auto_enabled(config) else "check")
+                notice = "自动下载设置已保存。"
+            elif self.path == "/web-password":
+                with ADMIN_LOCK:
+                    current = admin_verifier()
+                    if not admin_matches(current[0].encode(), fields.get("current_password", "").encode(), current):
+                        raise Error("当前管理密码不正确")
+                    enabled = fields.get("required") == "on"
+                    update_settings(web_password_required=enabled)
+                notice = ("网页登录密码已启用，刷新后请登录。" if enabled else
+                          "网页登录密码已关闭，局域网内可直接打开。")
             elif self.path == "/dav":
                 dav = dav_settings(fields)
                 dav_check(dav)

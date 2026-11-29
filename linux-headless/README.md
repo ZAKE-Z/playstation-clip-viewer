@@ -28,7 +28,7 @@ Use **EN / 中文** in the dashboard header to change the interface language. Th
 - Click a thumbnail to preview; filter by type or status, then select and download. Normal downloads skip previously verified uploads. **Force redownload** can restore a missing backup without overwriting a conflicting file of the same name.
 - Work is filed by game and retains the Sony capture title. The extension matches the downloaded media format. Local files live in `/var/lib/psclips/captures/`.
 - Open **Task history** for per-file problems and retry controls. A restart resumes from the next pending file; a complete local copy can go straight to upload. Partial downloads restart from the beginning. Clearing failure history keeps retryable entries and does not delete media.
-- Enable **Auto-download videos** to check every five minutes for videos uploaded after the switch was enabled. Only captures available in Sony's cloud can be downloaded.
+- Automatic downloads for videos and screenshots are both on by default. The service checks every five minutes once Sony and WebDAV are configured. Use the two header switches to opt out independently. Only captures available in Sony's cloud can be downloaded.
 - **Delete local videos** verifies the current WebDAV copy against the original SHA-256 before removing the local copy. It never deletes screenshots, the cloud copy, or the WebDAV copy.
 
 ## Optional direct LAN access
@@ -56,5 +56,7 @@ sudo systemctl restart psclips
 ```
 
 Open `https://YOUR_SERVER:18765/` and sign in as `admin`. Direct access is restricted to the current private, directly connected IPv4 subnet. It does not make the site suitable for public exposure; do not publish or port-forward this port. Use a certificate your devices trust.
+
+**System Settings → Admin account** lets you turn off the LAN web password on a trusted network. Doing so gives anyone on the allowed subnet who can reach the page full administrative access. The old password is kept for re-enabling protection.
 
 Useful commands: `systemctl status psclips` and `journalctl -u psclips -n 50`. Keep the state directory private; it contains the gallery database and host-bound encrypted credentials. Do not commit server configuration, certificates, logs, or downloaded media.
