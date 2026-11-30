@@ -35,3 +35,12 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+      - name: Make the GHCR package public
+        continue-on-error: true
+        run: |
+          curl -sS -X PATCH \
+            -H "Authorization: Bearer ${{ secrets.GITHUB_TOKEN }}" \
+            -H "Accept: application/vnd.github+json" \
+            https://api.github.com/user/packages/container/${{ github.repository_owner }}/ps5-media-gallery/visibility \
+            -d '{"visibility": "public"}' -o /dev/null -w "%{http_code}\n"
+
