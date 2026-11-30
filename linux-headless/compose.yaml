@@ -1,12 +1,18 @@
+# ==================== 部署配置 ====================
+# 实际部署只需编辑同目录下的 .env 文件（把 .env.example 复制为 .env 后改数字即可）
 services:
   ps5-media-gallery:
     image: ghcr.io/zake-z/ps5-media-gallery:latest
     container_name: ps5-media-gallery
+    # 默认 host 网络：真实来源 IP，免密码 + 同网段限制生效（Linux 宿主机）。
+    # 改用 bridge 端口映射：注释掉 network_mode，启用 ports，并在 .env 里设置 TRUSTED_SUBNETS
     network_mode: host
+    # ports:
+    #   - "${PORT:-8095}:80"
     environment:
-      PORT: "8095"
-      # 可选代理：
-      # PSCLIPS_PROXY: http://proxy.example:3128
+      PORT: ${PORT:-8095}
+      PSCLIPS_PROXY: ${PSCLIPS_PROXY:-}
+      TRUSTED_SUBNETS: ${TRUSTED_SUBNETS:-}
     volumes:
       # 必选：素材保存目录，映射到宿主机（NAS）路径
       - ./ps5-media:/data/media
