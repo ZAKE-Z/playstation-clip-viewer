@@ -36,6 +36,22 @@ PORT = 18765
 HOSTS = {f"127.0.0.1:{PORT}", f"localhost:{PORT}"}
 MEDIA_DIR = Path(os.getenv("MEDIA_DIR", "/data/media"))
 APP_PORT = int(os.getenv("PORT", "0") or 0)
+
+
+def _trusted_subnets():
+    ranges = []
+    for raw in os.getenv("TRUSTED_SUBNETS", "").replace(";", ",").split(","):
+        raw = raw.strip()
+        if not raw:
+            continue
+        try:
+            ranges.append(ipaddress.ip_network(raw, strict=False))
+        except ValueError:
+            print(f"ignoring invalid TRUSTED_SUBNETS entry: {raw}", flush=True)
+    return tuple(ranges)
+
+
+TRUSTED_SUBNETS = _trusted_subnets()
 LAN_RANGES = tuple(ipaddress.ip_network(x) for x in
                    ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"))
 CSRF = secrets.token_urlsafe(32)
@@ -3653,9 +3669,13 @@ class LanServer(socketserver.ThreadingMixIn, socketserver.TCPServer):
 
 
 def reachable_client(peer, local):
-    """Private directly-connected LAN plus loopback (SSH tunnels)."""
+    """Private directly-connected LAN, loopback (SSH tunnels), or configured subnets."""
     a, b = ipaddress.ip_address(peer), ipaddress.ip_address(local)
     if a.is_loopback and b.is_loopback:
+        return True
+    if any(a in net for net in TRUSTED_SUBNETS):
+        # Bridge deployments: forwarded clients share the docker gateway IP,
+        # so this gates the docker network, not individual real clients.
         return True
     return directly_connected_lan(peer, local)
 

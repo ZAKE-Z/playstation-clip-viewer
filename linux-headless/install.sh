@@ -25,7 +25,7 @@ PSCLIPS_OAUTH_CLIENT_ID=
 PSCLIPS_OAUTH_CLIENT_SECRET=
 PSCLIPS_OAUTH_REDIRECT_URI=
 # PSCLIPS_OAUTH_SCOPES="psn:mobile.v2.core psn:clientapp"
-# PSCLIPS_PROXY=http://proxy.example:7890
+# PSCLIPS_PROXY=http://proxy.example:3128
 EOF
 fi
 install -m 0644 psclips.service /etc/systemd/system/
