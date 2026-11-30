@@ -22,7 +22,7 @@ jobs:
       - id: meta
         uses: docker/metadata-action@v5
         with:
-          images: ghcr.io/${{ github.repository_owner }}/ps5-media-gallery
+          images: ghcr.io/${{ github.repository_owner }}/ps5-clip-download
           tags: |
             type=raw,value=latest,enable={{is_default_branch}}
             type=semver,pattern={{version}}
@@ -41,6 +41,6 @@ jobs:
           curl -sS -X PATCH \
             -H "Authorization: Bearer ${{ secrets.GITHUB_TOKEN }}" \
             -H "Accept: application/vnd.github+json" \
-            https://api.github.com/user/packages/container/${{ github.repository_owner }}/ps5-media-gallery/visibility \
+            https://api.github.com/user/packages/container/${{ github.repository_owner }}/ps5-clip-download/visibility \
             -d '{"visibility": "public"}' -o /dev/null -w "%{http_code}\n"
 

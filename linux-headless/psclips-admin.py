@@ -52,6 +52,8 @@ def _trusted_subnets():
 
 
 TRUSTED_SUBNETS = _trusted_subnets()
+PUBLIC_HOSTS = tuple(h.strip().lower() for h in
+                     os.getenv("PUBLIC_HOST", "").replace(";", ",").split(",") if h.strip())
 LAN_RANGES = tuple(ipaddress.ip_network(x) for x in
                    ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"))
 CSRF = secrets.token_urlsafe(32)
@@ -3302,8 +3304,15 @@ class Handler(BaseHTTPRequestHandler):
         host = self.headers.get("Host")
         if not getattr(self.server, "lan", False):
             return host in HOSTS
-        return host in {f"{self.connection.getsockname()[0]}:{PORT}",
-                        f"{self.server.dns_name}:{PORT}"}
+        if not host:
+            return False
+        # Use the port this connection was actually accepted on (env PORT in
+        # containers), not the legacy LAN-TLS constant.
+        port = self.server.server_address[1]
+        allowed = {f"{self.connection.getsockname()[0]}:{port}",
+                   f"{self.server.dns_name}:{port}"}
+        allowed |= {f"{h}:{port}" for h in PUBLIC_HOSTS} | set(PUBLIC_HOSTS)
+        return host.lower() in {h.lower() for h in allowed}
 
     def authenticated(self):
         if not getattr(self.server, "lan", False):
@@ -3327,8 +3336,15 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         preview = re.fullmatch(r"/preview/([a-f0-9]{64})/(thumb|large|video)", self.path)
-        if not self.permitted() or (not preview and
-                self.path not in ("/", "/selected", "/language/en", "/language/zh", "/status.json", "/progress.js", "/gallery.json", "/tasks.json")):
+        if not self.permitted():
+            # Make access-control rejections diagnosable instead of a silent close.
+            hint = ("Host header not allowed. Browse via http://<server-ip>:%d/ "
+                    "or set the PUBLIC_HOST environment variable." %
+                    (APP_PORT or PORT))
+            self.send_error(403, "Host header not allowed", hint)
+            return
+        if not preview and self.path not in ("/", "/selected", "/language/en", "/language/zh",
+                                             "/status.json", "/progress.js", "/gallery.json", "/tasks.json"):
             self.send_error(404)
             return
         if not self.authenticated():
@@ -3687,6 +3703,26 @@ class HttpServer(LanServer):
         self.dns_name = os.uname().nodename.lower()
         self.slots = threading.BoundedSemaphore(24)
         socketserver.TCPServer.__init__(self, ("0.0.0.0", port), Handler)
+
+    def verify_request(self, sock, address):
+        try:
+            ok = reachable_client(address[0], sock.getsockname()[0])
+        except (OSError, ValueError):
+            ok = False
+        if ok:
+            return True
+        # Plain HTTP: answer with an explicit reason instead of a silent close
+        # (a silent close shows up in browsers as ERR_EMPTY_RESPONSE).
+        try:
+            sock.sendall(b"HTTP/1.0 403 Forbidden\r\n"
+                         b"Content-Type: text/plain; charset=utf-8\r\n"
+                         b"Connection: close\r\n\r\n"
+                         b"403 Forbidden - client outside the allowed network segment. "
+                         b"Access from the server's LAN segment, or set TRUSTED_SUBNETS in .env.\n")
+        except OSError:
+            pass
+        sock.close()
+        return False
 
     def process_request_thread(self, sock, address):
         try:
