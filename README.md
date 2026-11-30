@@ -4,8 +4,6 @@
 
 This fork turns [PlayStation Clip Viewer](https://github.com/CallMeTak/playstation-clip-viewer) into a **headless Linux service**: a PlayStation-styled web dashboard that archives your own PS5 clips and screenshots to a NAS folder or WebDAV, automatically and on a schedule. No Flutter, no desktop session, no browser on the server.
 
-> Documentation of the original Flutter desktop app lives in [README.upstream.md](README.upstream.md). This fork does not change or execute the upstream app; see [linux-headless/README.md](linux-headless/README.md) for how the editions differ.
-
 ## Features
 
 - Bilingual (English / 简体中文) web gallery with previews, filters, and status per capture
@@ -38,24 +36,21 @@ docker compose up -d
 # open http://<host-ip>:8095/
 ```
 
-`/data/media` is required and holds your captures. `/data/config` keeps the database, settings, and credentials. Sony OAuth client credentials are supplied by the operator via `/data/config` (see [linux-headless/README.md](linux-headless/README.md)); none are included in the image. The proxy is optional and configured only through the `PSCLIPS_PROXY` environment variable.
+`/data/media` is required and holds your captures. `/data/config` keeps the database, settings, and credentials. Sony OAuth client credentials are supplied by the operator via `/data/config` (see [README.en.md](README.en.md)); none are included in the image. The proxy is optional and configured only through the `PSCLIPS_PROXY` environment variable.
 
 ## Script deployment
 
-`linux-headless/install.sh` installs a systemd service instead of a container; see [linux-headless/README.md](linux-headless/README.md) (English) or [linux-headless/README.zh-CN.md](linux-headless/README.zh-CN.md) (简体中文) for the full guide.
+`linux-headless/install.sh` installs a systemd service instead of a container; see [README.en.md](README.en.md) (English) or [README.zh-CN.md](README.zh-CN.md) (简体中文) for the full guide.
 
 ## Acknowledgements
 
-- Upstream app and reverse-engineered PSN endpoints: [CallMeTak/playstation-clip-viewer](https://github.com/CallMeTak/playstation-clip-viewer) — see [README.upstream.md](README.upstream.md).
-- This fork only adds the Linux web edition; it does not include or modify the upstream Flutter code. Unofficial software; not affiliated with Sony.
+- Web edition implementation: this repository (`psclips-admin.py`, `psclips-core.py`). The PSN interface parameters borrowed from upstream are visible in `psclips-core.py`.
 
 ---
 
 ## 简体中文
 
 本分叉把 [PlayStation Clip Viewer](https://github.com/CallMeTak/playstation-clip-viewer) 扩展成 **无桌面的 Linux 服务**：通过仿 PS5 风格的双语网页，把 PS5 录屏和截图自动、定时备份到 NAS 目录或 WebDAV。服务器不需要 Flutter、桌面环境或浏览器。
-
-> 原 Flutter 桌面版的文档在 [README.upstream.md](README.upstream.md)。本分叉不修改、不运行上游应用；版本差异见 [linux-headless/README.zh-CN.md](linux-headless/README.zh-CN.md)。
 
 ### 功能
 
@@ -89,13 +84,12 @@ docker compose up -d
 # 浏览器打开 http://<宿主机IP>:8095/
 ```
 
-`/data/media` 为必选映射，保存下载的素材；`/data/config` 保存数据库、设置和凭据。Sony OAuth 客户端凭据由部署者通过 `/data/config` 提供（见 [linux-headless/README.zh-CN.md](linux-headless/README.zh-CN.md)），镜像内不含任何凭据。代理仅通过 `PSCLIPS_PROXY` 环境变量配置。
+`/data/media` 为必选映射，保存下载的素材；`/data/config` 保存数据库、设置和凭据。Sony OAuth 客户端凭据由部署者通过 `/data/config` 提供（见 [README.zh-CN.md](README.zh-CN.md)），镜像内不含任何凭据。代理仅通过 `PSCLIPS_PROXY` 环境变量配置。
 
 ### 脚本部署
 
-`linux-headless/install.sh` 安装 systemd 服务（非容器）；完整步骤见 [linux-headless/README.zh-CN.md](linux-headless/README.zh-CN.md) 或英文版 [linux-headless/README.md](linux-headless/README.md)。
+`linux-headless/install.sh` 安装 systemd 服务（非容器）；完整步骤见 [README.zh-CN.md](README.zh-CN.md) 或英文版 [README.en.md](README.en.md)。
 
 ### 致谢
 
-- 上游应用与 PSN 接口逆向：[CallMeTak/playstation-clip-viewer](https://github.com/CallMeTak/playstation-clip-viewer)，原文档见 [README.upstream.md](README.upstream.md)。
-- 本分叉仅新增 Linux 网页版；不包含、不修改上游 Flutter 代码。非官方软件，与 Sony 无关。
+- 网页版实现位于本仓库；借用自上游的 PSN 接口参数可在 `psclips-core.py` 中查看。上游项目：[CallMeTak/playstation-clip-viewer](https://github.com/CallMeTak/playstation-clip-viewer)。非官方软件，与 Sony 无关。
