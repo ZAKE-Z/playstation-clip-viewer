@@ -1,0 +1,15 @@
+services:
+  ps5-media-gallery:
+    image: ghcr.io/zake-z/ps5-media-gallery:latest
+    container_name: ps5-media-gallery
+    network_mode: host
+    environment:
+      PORT: "8095"
+      # 可选代理：
+      # PSCLIPS_PROXY: http://192.168.123.30:7890
+    volumes:
+      # 必选：素材保存目录，映射到宿主机（NAS）路径
+      - ./ps5-media:/data/media
+      # 配置、数据库、凭据
+      - ./ps5-config:/data/config
+    restart: unless-stopped
