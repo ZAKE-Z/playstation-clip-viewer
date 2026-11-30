@@ -27,7 +27,7 @@ from urllib.request import Request
 from urllib.error import HTTPError
 
 
-CORE = runpy.run_path(str(Path(__file__).with_name("psclips-core.py")))
+CORE = runpy.run_path(str(Path(__file__).with_name("psclips-smoke.py")))
 Error = CORE["TestError"]
 STATE = Path(os.getenv("PSCLIPS_STATE", "/var/lib/psclips"))
 LIBRARY = STATE / "captures"
@@ -294,7 +294,7 @@ def refresh(tokens):
         value, _ = CORE["api_json"]("令牌续期", Request(
             CORE["OAUTH"] + "/token", data=data, headers={
                 "Content-Type": "application/x-www-form-urlencoded",
-                "Authorization": CORE["client_authorization"](),
+                "Authorization": CORE["CLIENT_BASIC"],
             }))
     except Error as exc:
         if str(exc).endswith(("HTTP 400", "HTTP 401", "HTTP 403")):
@@ -1285,33 +1285,6 @@ def gallery_payload():
     return {"revision": revision, "items": items}
 
 
-TRANSLATIONS = {'点击配置存储': 'Open storage settings', '素材先保存到暂存目录，再备份到下面选择的目标；两个目标二选一。': 'Captures go to a staging folder first, then to the destination chosen below; pick one of the two destinations.', '复制到指定目录（': 'Copy to a folder (', '无法读写系统加密凭据': 'Cannot read or write encrypted system credentials', '用户名须为 1–32 个字母、数字、点、下划线或连字符': 'Use 1–32 letters, digits, periods, underscores, or hyphens for the username', '新密码须至少 12 个字符、最多 256 字节，不含控制字符': 'Use at least 12 characters and at most 256 bytes, without control characters', '两次输入的新密码不一致': 'The new passwords do not match', '当前管理密码不正确': 'The current admin password is incorrect', 'Sony 未返回可用令牌及有效期': 'Sony did not return usable tokens and expiration times', '令牌续期': 'Token refresh', 'Sony 拒绝续期，请重新授权': 'Sony rejected token refresh; sign in again', '刷新令牌已过期，请重新授权': 'The refresh token expired; sign in again', 'Sony 图库响应格式有变化': 'The Sony gallery response format changed', 'Sony 返回了重复或无效的图库分页': 'Sony returned a duplicate or invalid gallery cursor', '图库分页超出安全上限': 'The gallery paging limit was reached', '素材标题或游戏目录包含不安全字符，未改名、未下载': 'Unsafe characters in the title or game folder; the file was not renamed or downloaded', '未分类': 'Uncategorized', '未命名素材': 'Untitled capture', 'Sony 云端标记该素材处理失败，没有可下载文件': 'Sony marked this capture as a processing failure; no file is available', '没有可下载的原图或视频文件': 'No downloadable image or video is available', '磁盘空间不足或云端长度无效': 'Insufficient disk space or invalid file length', '从 Sony 下载': 'Downloading from Sony', '剩余空间不足，保留已有文件': 'Not enough free disk space; existing files were kept', '下载不完整': 'Incomplete download', '同名文件内容不同，未覆盖也未改名': 'A file with this name has different contents; it was not overwritten or renamed', 'Sony 下载经代理超时': 'Sony download timed out through the proxy', 'Sony 下载连接或本地存储出错': 'Sony download connection or local storage failed', '请填写完整 WebDAV 目录地址、用户名和密码': 'Enter the full WebDAV folder URL, username, and password', 'HTTP 仅允许私有 IPv4 地址，且须勾选允许明文传输': 'HTTP requires a private IPv4 address and explicit permission for cleartext transport', 'WebDAV 地址未返回目录列表': 'The WebDAV address did not return a directory listing', 'WebDAV 目录读取失败': 'WebDAV directory check failed', 'WebDAV 经代理连接超时': 'WebDAV connection timed out through the proxy', 'WebDAV 网络或证书验证失败': 'WebDAV network or certificate verification failed', 'WebDAV 未返回完整文件': 'WebDAV did not return a complete file', 'WebDAV 游戏目录不可用': 'The WebDAV game folder is unavailable', '检查 WebDAV 目标文件': 'Checking the WebDAV destination file', '上传到 WebDAV': 'Uploading to WebDAV', '从 WebDAV 回读校验': 'Reading back from WebDAV to verify', 'WebDAV 回读与暂存文件不一致，未覆盖原文件': 'The WebDAV copy does not match the staged file; the original was not overwritten', 'WebDAV 上传失败': 'WebDAV upload failed', 'WebDAV 经代理传输超时': 'WebDAV transfer timed out through the proxy', 'WebDAV 网络、暂存文件或证书验证失败': 'WebDAV network, staged file, or certificate verification failed', '准备传输': 'Preparing transfer', '暂时无法验证，请查看任务结果': 'Cannot verify the session right now; check the task status', '已更新云端数量': 'Cloud counts updated', '所选素材已不在 Sony 云端': 'The selected captures are no longer in the Sony cloud', '无法读取 WebDAV 配置': 'Cannot read WebDAV settings', '禁止下载': 'Downloads blocked', '连接 WebDAV': 'Connecting to WebDAV', '请检查 WebDAV 后重试': 'Check WebDAV and try again', '连接 Sony': 'Connecting to Sony', '新增下载': 'New downloads:', '最后一条': 'Latest error', '最近原因': 'Latest reason', '任务不存在、正在运行或已排队': 'The task does not exist, is running, or is already queued', '没有可重试的失败素材': 'No failed captures can be retried', '代理超时': 'Proxy timeout', 'PS未上传': 'Not uploaded by PlayStation', '素材不可下载': 'Capture unavailable', '磁盘空间不足': 'Insufficient disk space', '排队等待 Sony': 'Waiting for Sony', '云端已移除': 'Removed from the cloud', 'Sony 图库已无此素材': 'This capture is no longer in the Sony gallery', '批量任务': 'Batch task', '已暂停': 'paused', '请在失败记录中重试。': 'Retry from the task history.', '完成，处理': 'completed; processed', '正在下载选中的素材': 'Downloading selected captures', '正在强制重新下载选中的素材': 'Redownloading selected captures', '正在处理批量任务': 'Running batch task', '正在自动同步视频': 'Automatically syncing videos', '正在自动同步素材': 'Automatically syncing captures', '正在检查云端': 'Checking the cloud library', '任务失败：本地状态、网络或凭据异常；稍后重试': 'Task failed due to local state, the network, or credentials; try again later', '已有一批选中素材在排队，请等它开始后再提交': 'Another selection is already queued; wait until it starts', '请至少选择一项有效的云端素材': 'Select at least one available cloud capture', '云端图库尚未确认，请先刷新': 'The cloud library has not been verified; refresh it first', '所选素材已不在当前图库，请刷新后重选': 'Selected captures are no longer in the library; refresh and select them again', '正在检查 WebDAV 文件': 'Checking files on WebDAV', 'WebDAV 未配置': 'WebDAV not configured', '上次检查': 'Last checked', '部分文件无法确认': 'some files could not be verified', 'WebDAV 状态未知': 'WebDAV status unknown', '无法检查 WebDAV 状态': 'Cannot check WebDAV status', '登录或页面已过期，请刷新管理页后重试。': 'The session or page expired. Refresh and try again.', '正在提交任务…': 'Submitting task…', '正在提交…': 'Saving…', '已保存。': 'Saved.', '提交失败。': 'Could not save.', '请求超时或连接异常，请稍后重试。': 'Request timed out or the connection failed. Try again later.', '无法连接服务器。': 'Cannot connect to the server.', '无法保存自动下载设置。': 'Could not save auto-download settings.', '已配置（不显示已保存的凭据）': 'Configured; saved credentials are hidden', '尚未检查': 'Not checked yet', '已处理': 'Processed', '已跳过': 'Skipped', '跳过': 'Skipped', '暂时无法刷新状态，稍后自动重试。': 'Cannot refresh status right now. The page will retry automatically.', '排队中': 'Queued', '运行中': 'Running', '等待连接': 'Waiting for connection', '已结束': 'Finished', '强制重下': 'Redownload', '待处理': 'Pending', '立即重试连接': 'Retry connection now', '一键重试可恢复的失败项': 'Retry recoverable failures', '无法确认是否提交成功，请刷新任务记录后再试。': 'Could not confirm submission. Refresh the task list before trying again.', '最近失败尝试': 'Recent failed attempts', '暂无批量任务。': 'No batch tasks yet.', '当前筛选条件下没有素材。': 'No captures match this filter.', '暂无云端素材；可点击上方「刷新云端」。': 'No captures yet. Try Refresh cloud.', '可清理视频': 'Videos eligible for cleanup:', '点击预览': 'Open preview', '强制重新下载所选的': 'Redownload the selected', '项素材？': 'captures?', '无法确认任务是否提交成功，请先查看上方进度，再决定是否重试。': 'Could not confirm submission. Check transfer activity before retrying.', 'PS5 媒体图库': 'PS5 Media Gallery', '管理账号与密码': 'Admin account and password', '仅修改网页登录账号，不影响 SSH、Sony 或 WebDAV。': 'This changes only the web admin login, not SSH, Sony, or WebDAV.', '新用户名': 'New username', '当前管理密码': 'Current admin password', '新密码（至少 12 位）': 'New password (at least 12 characters)', '确认新密码': 'Confirm new password', '更新管理账号': 'Update admin account', '管理账号': 'Admin account', '点击配置 Sony 登录': 'Open Sony sign-in settings', '点击配置 WebDAV': 'Open WebDAV settings', '每 5 分钟自动下载新上传的视频': 'Check for newly uploaded videos every five minutes', '每 5 分钟自动下载新上传的截图': 'Check for newly uploaded screenshots every five minutes', '自动下载视频': 'Auto-download videos', '自动下载截图': 'Auto-download screenshots', '自动下载设置已保存。': 'Automatic download preferences saved.', '局域网网页访问需要密码': 'Require a password for LAN web access', '关闭后，同一局域网中能访问此页面的设备都能管理应用。原密码保留，以便重新启用。': 'When disabled, any device on the same LAN that can reach this page can manage the app. The existing password is kept for re-enabling protection.', '保存访问设置': 'Save access settings', '网页登录密码已启用，刷新后请登录。': 'Web password protection is enabled. Refresh and sign in.', '网页登录密码已关闭，局域网内可直接打开。': 'Web password protection is disabled. The page is accessible directly on the LAN.', '刷新云端': 'Refresh cloud', '检查 WebDAV': 'Check WebDAV', '系统设置': 'System Settings', '传输状态与任务记录': 'Transfer activity and task history', '上次更新': 'Last updated', '任务与失败记录': 'Task history', '任务整体进度': 'Overall task progress', '当前传输阶段进度': 'Current file progress', '正在读取任务…': 'Loading tasks…', '素材筛选': 'Filter captures', '选中可清理视频': 'Select cleanable videos', '取消选择': 'Clear selection', '下载选中': 'Download selected', '强制重新下载': 'Force redownload', '正在读取云端素材…': 'Loading captures…', 'Sony 账号登录': 'Sony sign-in', 'WebDAV 存储配置': 'WebDAV storage settings', 'WebDAV 存储': 'WebDAV storage', '低频配置项': 'Accounts and storage', '当前状态': 'Current status', '登录完成后复制 JSON 中的 npsso 值并导入。': 'After signing in, copy the npsso value from the JSON and import it.', '登录索尼账号': 'Sign in to Sony', '索尼会话接口': 'Open Sony session endpoint', '粘贴页面返回的 npsso': 'Paste the npsso value', '导入登录': 'Import session', '手动和自动下载均要求 WebDAV 可连接；上传失败会暂停后续下载。': 'Manual and automatic downloads require WebDAV. Upload failures pause further downloads.', '目标目录 URL': 'Destination folder URL', '允许局域网 HTTP（用户名和密码不经 TLS 加密）': 'Allow LAN HTTP (credentials are not encrypted)', '验证并保存': 'Test and save', 'Sony 授权成功，正在检查云端图库。': 'Sony authorization succeeded. Checking the gallery.', '已安排检查，稍后刷新页面。': 'Cloud refresh queued.', '已安排检查 WebDAV 文件，结果会自动更新。': 'WebDAV check queued. Results will update automatically.', '未知的下载方式': 'Unknown download mode', '已保存：': ' saved:', '项，重启后可续跑。': 'items; the task resumes after a restart.', '已重新排队': 'queued again', '重试': 'Retry', '个失败项。': 'failed items.', '自动下载已开启。': 'Automatic downloads enabled.', '自动下载已关闭；已经开始的任务会跑完。': 'Automatic downloads disabled. The current task will finish.', 'WebDAV 目录读取通过，配置已加密保存。上传权限在首次同步时验证。': 'WebDAV directory check passed. Credentials were saved encrypted. Upload permission is checked on the first sync.', '管理账号已更新，旧凭据立即失效。刷新页面并用新账号密码登录。': 'Admin account updated. Refresh and sign in with the new credentials.', '请求无效，或无法保存本地状态。': 'Invalid request or unable to save local state.', '清除已结束任务的失败明细？仍可重试的失败项会保留。': 'Clear failure details from completed tasks? Retryable failures will be kept.', '无法清除失败记录，请稍后重试。': 'Could not clear failure history. Try again later.', '清除失败记录': 'Clear failure history', '已清除': 'Cleared', '条历史失败记录；仍可重试的失败项已保留。': 'past failure records; retryable failures were kept.', '同名文件内容不同': 'a file with this name has different contents', '不安全字符': 'Unsafe characters', '没有可下载': 'No downloadable', '磁盘空间': 'disk space', '剩余空间': 'free disk space', '处理失败': 'processing failure', '不一致': 'does not match', '超时': 'timed out', '检查中': 'Checking', '等待检查': 'Waiting for check', '未登录': 'Signed out', '已登录': 'Signed in', '未配置': 'Not configured', '未确认': 'Unknown', '云端图库': 'Cloud gallery', '云端': 'Cloud', '视频': 'Videos', '截图': 'Screenshots', '全部': 'All', '全选': 'Select all', '已选': 'Selected', '关闭': 'Close', '用户名': 'Username', '密码': 'Password', '成功': 'Succeeded', '失败': 'Failed', '下载': 'Download', '秒': 's', '约剩': 'about', '总大小未知': 'unknown total size', '可重试': 'retryable', '任务': 'Task', '项': 'items', '个': 'files', '是': 'Yes', '否': 'No', '：': ': ', '；': '; ', '，': ', ', '。': '.', '存储': 'Storage', '存储：WebDAV': 'Storage: WebDAV', '存储：本地目录': 'Storage: local folder', '存储：未配置': 'Storage: not configured', '检查备份': 'Check backup', '备份检查': 'Backup check', '备份检查：': 'Backup check: ', '正在检查备份文件': 'Checking backup files', '未配置存储目标': 'No storage destination configured', '备份状态未知': 'Backup status unknown', '无法检查备份状态': 'Cannot check backup status', '本地媒体目录不可用': 'The local media folder is unavailable', '复制到本地目录': 'Copying to the local folder', '本地目录复制失败': 'Copying to the local folder failed', '复制结果与暂存文件不一致': 'The copied file does not match the staged file', '禁止下载：请先在「存储」设置中选择备份目标': 'Downloads are blocked until a backup destination is selected in Storage settings', '禁止下载：备份目标不可用': 'Downloads blocked: the backup destination is unavailable', '无法读取存储设置': 'Cannot read storage settings', '请先在「存储」设置中选择备份目标': 'Select a backup destination in Storage settings first', '暂停备份': 'Backup paused', '请检查存储目标后重试': 'Check the storage destination and try again', '暂存已新增': 'Staged:', '备份校验': 'verified backups:', '待备份文件已保留，请检查存储目标后重试': 'Pending files were kept; check the storage destination and try again', '备份校验 ': 'Backup verified: ', '排队等待云服务': 'Waiting for the cloud service', '排队等待存储目标': 'Waiting for the storage destination', '备份失败': 'Backup failure', '下载失败': 'Download failed', '未配置 WebDAV': 'WebDAV not configured', '已安排检查备份文件，结果会自动更新。': 'Backup check queued. Results will update automatically.', '已安排校验并清理': 'Cleanup queued for', '个暂存文件。': 'staged files.', '未配置存储目标，未清理暂存文件': 'No storage destination configured; no staged files were removed', '检查暂存文件': 'Checking staged file', '暂存文件不存在或路径不安全': 'The staged file is missing or its path is unsafe', '暂存文件内容已改变': 'The staged file has changed', '校验备份副本': 'Verifying the backup copy', '本地目录副本与暂存不一致': 'The local-folder copy does not match the staged file', 'WebDAV 副本与暂存不一致': 'The WebDAV copy does not match the staged file', '暂存文件在校验期间发生变化': 'The staged file changed during verification', '已清理': 'Cleaned:', '个暂存文件，释放': 'staged files; freed', '未清理': 'Kept:', '请至少选中一个已备份的暂存视频': 'Select at least one backed-up staged video', '没有可清理的已备份暂存视频': 'No backed-up staged videos are eligible for cleanup', '正在校验备份并清理暂存': 'Verifying backups and cleaning up staging', '选中可清理的暂存视频': 'Select cleanable staged videos', '清理暂存': 'Clean staging', '校验备份副本后，永久删除选中的': 'Permanently delete the selected', '个暂存视频？备份目标中的文件不受影响。': 'staged videos after verifying the backup copy? Files in the backup destination are not affected.', '只有仍在云端的素材可下载。素材先存入暂存目录，再备份到「存储」中选择的目标；「清理暂存」仅删除已通过备份校验的暂存文件，截图、备份文件和历史记录都保留。': 'Only captures still in the Sony cloud can be downloaded. Captures go to a staging folder first, then to the destination chosen in Storage. Clean staging removes staged files only after the backup copy is verified; screenshots, backup files, and history are kept.', '当前目标：WebDAV。已保存的凭据不会显示。': 'Current destination: WebDAV. Saved credentials are hidden.', '当前目标：本地目录（': 'Current destination: the local folder (', '）。': ').', '；Docker 内固定 /data/media，脚本部署可用 MEDIA_DIR 修改': '; fixed to /data/media in Docker, MEDIA_DIR overrides script deployments)', '导出到 WebDAV': 'Export to WebDAV', '保存存储设置': 'Save storage settings', 'WebDAV 连接测试通过，已设为备份目标。配置已加密保存；无 systemd-creds 的环境保存为 0600 文件。': 'WebDAV connection test passed and set as the backup destination. Credentials are stored encrypted, or as a 0600 file where systemd-creds is unavailable.', '已选择本地目录备份：': 'Local-folder backup selected: ', '无法创建本地媒体目录': 'Cannot create the local media folder', '请选择一个备份目标': 'Select a backup destination', '暂存': 'Staging', '备份记录': 'Backup record', '备份存在': 'Backup exists', '✓ 已备份': '✓ Backed up', '未备份': 'Not backed up', '暂存存在': 'Staged', '个暂存视频？': 'staged videos?', '已安排下载': 'Download queued for'}
-TRANSLATIONS_PATTERN = re.compile('|'.join(map(re.escape, sorted(TRANSLATIONS, key=len, reverse=True))))
-
-def tr(value, language):
-    return TRANSLATIONS_PATTERN.sub(lambda m: TRANSLATIONS[m[0]], value) if language == "en" and isinstance(value, str) else value
-
-
-def localized_status(snapshot, language):
-    for k in ("auth", "job", "dav_status"):
-        snapshot[k] = tr(snapshot[k], language)
-    if snapshot["progress"]:
-        current = dict(snapshot["progress"])
-        current["stage"] = tr(current["stage"], language)
-        snapshot["progress"] = current
-    return snapshot
-
-
-def localized_tasks(tasks, language):
-    for task in tasks:
-        task["note"] = tr(task["note"], language)
-        task["failures"] = [(title, tr(category, language), tr(detail, language), retryable)
-                            for title, category, detail, retryable in task["failures"]]
-        task["attempts"] = [(title, tr(category, language), tr(detail, language), date)
-                            for title, category, detail, date in task["attempts"]]
-    return tasks
-
-
 PROGRESS_SCRIPT = r"""
 (() => {
   const el = (id) => document.getElementById(id);
@@ -2149,7 +2122,7 @@ dialog::backdrop{{background:rgba(3,7,16,.78); backdrop-filter:blur(6px)}}
       <span class="pill">视频 <strong id="cloud-videos">{video}</strong> · 截图 <strong id="cloud-pictures">{pic}</strong></span>
     </div>
   </div>
-  <div class="header-actions"><nav aria-label="Language" class="status-pills"><a class="ps-btn ps-btn-sm" href="/language/en" lang="en">EN</a><a class="ps-btn ps-btn-sm" href="/language/zh" lang="zh-CN">&#20013;&#25991;</a></nav>
+  <div class="header-actions">
     <label class="switch-pill" title="每 5 分钟自动下载新上传的视频"><input type="checkbox" id="auto-toggle" {checked}><span>自动下载视频</span></label>
     <label class="switch-pill" title="每 5 分钟自动下载新上传的截图"><input type="checkbox" id="auto-photos-toggle" {photos_checked}><span>自动下载截图</span></label>
     <button type="button" class="ps-btn ps-btn-sm" id="btn-check-cloud">刷新云端</button>
@@ -2275,993 +2248,12 @@ dialog::backdrop{{background:rgba(3,7,16,.78); backdrop-filter:blur(6px)}}
 <script src="/progress.js" defer></script></html>""".encode()
 
 
-PROGRESS_SCRIPT_EN = r"""
-(() => {
-  const el = (id) => document.getElementById(id);
-  const text = (id, value) => { const n = el(id); if (n) n.textContent = value; };
-  const csrfToken = () => el("gallery-form").elements.csrf.value;
-  let toastTimer = 0;
-  function showToast(msg, isError = false) {
-    const t = el("toast");
-    if (!t || !msg) return;
-    t.textContent = msg;
-    t.dataset.tone = isError ? "error" : "info";
-    t.hidden = false;
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => { t.hidden = true; }, 4500);
-  }
-  function format(n) {
-    const units = ["B", "KiB", "MiB", "GiB"];
-    let i = 0;
-    for (; n >= 1024 && i < units.length - 1; i++) n /= 1024;
-    return `${n.toFixed(i ? 1 : 0)} ${units[i]}`;
-  }
-  function bar(id, total, done) {
-    const p = el(id);
-    if (total > 0) { p.max = total; p.value = Math.min(done, total); }
-    else p.removeAttribute("value");
-  }
-  async function postForm(url, params) {
-    const body = new URLSearchParams({csrf: csrfToken(), ...params});
-    const r = await fetch(url, {
-      method: "POST",
-      headers: {Accept: "application/json"},
-      body,
-      signal: AbortSignal.timeout(15000),
-    });
-    if (!r.headers.get("content-type")?.startsWith("application/json")) {
-      if (r.status === 401 || r.status === 403) {
-        return {ok: false, message: "The session or page expired. Refresh and try again."};
-      }
-      throw new Error();
-    }
-    const data = await r.json();
-    return {ok: r.ok, ...data};
-  }
-
-  const settingsDialog = el("settings-dialog");
-  function openSettings(tabName = "sony") {
-    for (const btn of settingsDialog.querySelectorAll("[data-tab]")) {
-      btn.setAttribute("aria-selected", btn.dataset.tab === tabName ? "true" : "false");
-    }
-    for (const panel of settingsDialog.querySelectorAll("[data-panel]")) {
-      panel.hidden = panel.dataset.panel !== tabName;
-    }
-    text("settings-message", "");
-    if (!settingsDialog.open) settingsDialog.showModal();
-  }
-  for (const trigger of document.querySelectorAll("[data-open-settings]")) {
-    trigger.addEventListener("click", () => openSettings(trigger.dataset.openSettings || "sony"));
-  }
-  for (const btn of settingsDialog.querySelectorAll("[data-tab]")) {
-    btn.addEventListener("click", () => openSettings(btn.dataset.tab));
-  }
-  el("settings-close").addEventListener("click", () => settingsDialog.close());
-  settingsDialog.addEventListener("click", (e) => {
-    if (e.target === settingsDialog) settingsDialog.close();
-  });
-
-  for (const form of settingsDialog.querySelectorAll("form")) {
-    form.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const btn = form.querySelector("button[type=submit], button:not([type])");
-      if (btn) btn.disabled = true;
-      text("settings-message", "Saving…");
-      el("settings-message").dataset.tone = "info";
-      try {
-        const params = {};
-        for (const [k, v] of new FormData(form).entries()) params[k] = v;
-        const res = await postForm(form.getAttribute("action"), params);
-        text("settings-message", res.message || (res.ok ? "Saved." : "Could not save."));
-        el("settings-message").dataset.tone = res.ok ? "ok" : "error";
-        if (res.ok) {
-          for (const pw of form.querySelectorAll("input[type=password]")) pw.value = "";
-          if (res.storage_mode !== undefined) applyStorage(res.storage_mode, !!res.storage_ready);
-          showToast(res.message);
-          update(true);
-        }
-      } catch {
-        text("settings-message", "Request timed out or the connection failed. Try again later.");
-        el("settings-message").dataset.tone = "error";
-      } finally {
-        if (btn) btn.disabled = false;
-      }
-    });
-  }
-
-  for (const input of document.querySelectorAll('input[name=storage_mode]')) {
-    input.addEventListener("change", () => {
-      const fields = el("webdav-fields");
-      if (fields) fields.hidden = input.value !== "webdav";
-    });
-  }
-
-  el("btn-check-cloud").addEventListener("click", async () => {
-    const btn = el("btn-check-cloud");
-    btn.disabled = true;
-    try {
-      const res = await postForm("/check", {});
-      showToast(res.message, !res.ok);
-    } catch { showToast("Cannot connect to the server.", true); }
-    finally { btn.disabled = false; }
-  });
-  el("btn-check-dav").addEventListener("click", async () => {
-    const btn = el("btn-check-dav");
-    btn.disabled = true;
-    try {
-      const res = await postForm("/dav-refresh", {});
-      showToast(res.message, !res.ok);
-    } catch { showToast("Cannot connect to the server.", true); }
-    finally { btn.disabled = false; }
-  });
-  for (const [id, key] of [["auto-toggle", "auto"], ["auto-photos-toggle", "auto_photos"]]) {
-    const toggle = el(id);
-    toggle.addEventListener("change", async () => {
-    const want = toggle.checked;
-    toggle.disabled = true;
-    try {
-      const res = await postForm("/auto", {[key]: want ? "on" : "off"});
-      showToast(res.message, !res.ok);
-      if (!res.ok) toggle.checked = !want;
-    } catch {
-      toggle.checked = !want;
-      showToast("Could not save auto-download settings.", true);
-    } finally {
-      toggle.disabled = false;
-    }
-    });
-  }
-
-  function applyStorage(mode, ready) {
-    el("gallery-form").dataset.dav = ready ? "1" : "0";
-    const pill = el("dav-pill");
-    if (pill) pill.dataset.state = ready ? "ok" : "warn";
-    text("dav-pill-label", mode === "webdav" ? "Storage: WebDAV" : "Storage: local folder");
-    const state = el("dav-config-state");
-    if (state) {
-      state.textContent = mode === "webdav"
-        ? "Current destination: WebDAV. Saved credentials are hidden."
-        : "Current destination: the local folder (" + (el("storage-path")?.textContent || "/data/media") + ").";
-    }
-    const fields = el("webdav-fields");
-    if (fields) fields.hidden = mode !== "webdav";
-    for (const input of document.querySelectorAll('input[name=storage_mode]')) {
-      input.checked = input.value === mode;
-    }
-    updateSettingsAlert();
-    updateSelection();
-  }
-  function updateSettingsAlert() {
-    const psnOk = el("psn-pill")?.dataset.state === "ok";
-    const davOk = el("gallery-form")?.dataset.dav === "1";
-    const dot = el("settings-alert-dot");
-    if (dot) dot.hidden = psnOk && davOk;
-  }
-
-  let pollTimer = 0;
-  async function update(once = false) {
-    if (!once) clearTimeout(pollTimer);
-    try {
-      if (document.hidden && !once) return;
-      const r = await fetch("/status.json", {cache: "no-store", signal: AbortSignal.timeout(5000)});
-      if (!r.ok) throw new Error();
-      const s = await r.json(), p = s.progress;
-      if (s.gallery_rev !== galleryRev) loadGallery();
-      if (s.task_rev !== taskRev) loadTasks(s.task_rev);
-      text("progress-connection", "");
-      text("job-result", s.job);
-      text("job-time", s.last);
-      text("psn-auth", s.auth);
-      text("psn-auth-modal", s.auth);
-      const psnOk = s.auth === "Signed in";
-      const psnPill = el("psn-pill");
-      if (psnPill) psnPill.dataset.state = psnOk ? "ok" : (s.auth === "Checking" ? "busy" : "warn");
-      if (s.storage_mode !== undefined) applyStorage(s.storage_mode, !!s.storage_ready);
-      if (s.auto !== undefined && !el("auto-toggle").disabled) el("auto-toggle").checked = !!s.auto;
-      if (s.auto_photos !== undefined && !el("auto-photos-toggle").disabled) el("auto-photos-toggle").checked = !!s.auto_photos;
-      const dot = el("job-dot");
-      if (dot) dot.dataset.busy = s.busy ? "1" : "0";
-      text("cloud-videos", s.counts ? s.counts[0] : "—");
-      text("cloud-pictures", s.counts ? s.counts[1] : "—");
-      text("dav-check-state", s.dav_status || "Not checked yet");
-      updateSettingsAlert();
-      const activeTransfer = p && (!p.ended || p.total > 0);
-      el("transfer-details").hidden = !activeTransfer;
-      if (!activeTransfer) return;
-      text("job-items", `Processed ${p.done} / ${p.total} · Succeeded ${p.done - p.failed} · Failed ${p.failed} · Skipped ${p.skipped}`);
-      el("job-bar").hidden = !p.total;
-      bar("job-bar", p.total, p.done);
-      el("file-details").hidden = p.ended || !p.filename;
-      if (!p.ended && p.filename) {
-        const percent = p.size ? ` · ${Math.min(100, Math.floor(p.bytes / p.size * 100))}%` : "";
-        const speed = p.speed ? ` · ${format(p.speed)}/s` : "";
-        const eta = p.size && p.speed && p.bytes < p.size
-          ? ` · about ${Math.ceil((p.size - p.bytes) / p.speed)} s` : "";
-        text("file-name", p.filename);
-        text("file-stage", p.stage);
-        text("file-size", p.size ? `${format(p.bytes)} / ${format(p.size)}${percent}${speed}${eta}`
-          : p.bytes ? `${format(p.bytes)} · unknown total size${speed}` : "");
-        el("file-bar").hidden = !p.size && !p.bytes;
-        bar("file-bar", p.size, p.bytes);
-      }
-    } catch {
-      text("progress-connection", "Cannot refresh status right now. The page will retry automatically.");
-    } finally {
-      if (!once) pollTimer = setTimeout(() => update(false), 2000);
-    }
-  }
-  let galleryRev = -1, galleryLoading = false, submitting = false;
-  let taskRev = -1, tasksLoading = false;
-  let activeFilter = "all";
-
-  el("toggle-tasks").addEventListener("click", () => {
-    const panel = el("task-panel");
-    const open = panel.hidden;
-    panel.hidden = !open;
-    el("toggle-tasks").setAttribute("aria-expanded", open ? "true" : "false");
-  });
-  el("clear-task-failures").addEventListener("click", async (event) => {
-    if (!window.confirm("Clear failure details from completed tasks? Retryable failures will be kept.")) return;
-    const button = event.currentTarget;
-    button.disabled = true;
-    try {
-      const res = await postForm("/clear-failures", {});
-      text("task-message", res.message);
-      showToast(res.message, !res.ok);
-    } catch { showToast("Could not clear failure history. Try again later.", true); }
-    finally { button.disabled = false; }
-  });
-
-  async function loadTasks(revision) {
-    if (tasksLoading) return;
-    tasksLoading = true;
-    try {
-      const response = await fetch("/tasks.json", {cache: "no-store", signal: AbortSignal.timeout(5000)});
-      if (!response.ok) return;
-      const tasks = await response.json(), list = el("task-history");
-      const opened = new Set([...list.querySelectorAll("details[open]")].map(d => d.dataset.task));
-      let attention = 0;
-      const nodes = tasks.map(task => {
-        if (["ready", "running", "waiting", "paused"].includes(task.state) || task.failures.some(f => f[3])) {
-          attention++;
-        }
-        const detail = document.createElement("details");
-        detail.dataset.task = `${task.id}`;
-        detail.open = opened.has(detail.dataset.task);
-        const head = document.createElement("summary");
-        const state = {ready:"Queued", running:"Running", waiting:"Waiting for connection", paused:"paused", finished:"Finished"};
-        const counts = task.counts;
-        head.textContent = `#${task.id} ${task.mode === "force" ? "Redownload" : "Download"} · ${state[task.state]} · Succeeded ${counts.done || 0} · Pending ${counts.pending || 0} · Skipped ${counts.skipped || 0} · Failed ${counts.failed || 0}`;
-        detail.append(head);
-        if (task.note) {
-          const note = document.createElement("p");
-          note.className = "task-note";
-          note.textContent = task.note;
-          detail.append(note);
-        }
-        if (!["ready", "running"].includes(task.state) &&
-            (task.state === "waiting" || task.failures.some(f => f[3]))) {
-          const btn = document.createElement("button");
-          btn.type = "button";
-          btn.className = "ps-btn ps-btn-primary ps-btn-sm";
-          btn.textContent = task.state === "waiting" ? "Retry connection now" : "Retry recoverable failures";
-          btn.addEventListener("click", async () => {
-            btn.disabled = true;
-            try {
-              const res = await postForm("/retry-batch", {batch: task.id});
-              text("task-message", res.message);
-              showToast(res.message, !res.ok);
-            } catch {
-              text("task-message", "Could not confirm submission. Refresh the task list before trying again.");
-            } finally { btn.disabled = false; }
-          });
-          detail.append(btn);
-        }
-        const failures = document.createElement("ul");
-        failures.className = "task-failures";
-        for (const [title, category, reason, retryable] of task.failures) {
-          const li = document.createElement("li");
-          li.textContent = `${title} — ${category}: ${reason}${retryable ? "（retryable）" : ""}`;
-          failures.append(li);
-        }
-        if (task.failures.length) detail.append(failures);
-        if (task.attempts.length > task.failures.length) {
-          const history = document.createElement("details");
-          const summary = document.createElement("summary");
-          summary.textContent = "Recent failed attempts";
-          history.append(summary);
-          const older = document.createElement("ul");
-          older.className = "task-failures";
-          for (const [title, category, reason, at] of task.attempts) {
-            const li = document.createElement("li");
-            li.textContent = `${new Date(at * 1000).toLocaleString()} · ${title} — ${category}: ${reason}`;
-            older.append(li);
-          }
-          history.append(older);
-          detail.append(history);
-        }
-        return detail;
-      });
-      list.replaceChildren(...nodes);
-      text("task-empty", tasks.length ? "" : "No batch tasks yet.");
-      const badge = el("task-badge");
-      if (badge) {
-        badge.textContent = attention ? `${attention}` : `${tasks.length}`;
-        badge.dataset.alert = attention ? "1" : "0";
-        badge.hidden = !tasks.length;
-      }
-      taskRev = revision;
-    } catch { /* Try again on the next update. */ }
-    finally { tasksLoading = false; }
-  }
-  const cards = new Map();
-  const selected = new Set();
-  const canClean = (item) => item.kind === 2 && item.local && item.saved;
-  function matchesFilter(item) {
-    if (activeFilter === "video") return item.kind === 2;
-    if (activeFilter === "photo") return item.kind === 1;
-    if (activeFilter === "unsaved") return !item.saved;
-    if (activeFilter === "local") return item.local;
-    return true;
-  }
-  function applyFilter() {
-    let visible = 0;
-    for (const view of cards.values()) {
-      const show = matchesFilter(view.item);
-      view.card.hidden = !show;
-      if (show) visible++;
-    }
-    text("gallery-empty", cards.size ? (visible ? "" : "No captures match this filter.") : "No captures yet. Try Refresh cloud.");
-  }
-  for (const btn of document.querySelectorAll("[data-filter]")) {
-    btn.addEventListener("click", () => {
-      activeFilter = btn.dataset.filter;
-      for (const b of document.querySelectorAll("[data-filter]")) {
-        b.setAttribute("aria-pressed", b === btn ? "true" : "false");
-      }
-      applyFilter();
-    });
-  }
-  function updateSelection() {
-    const keys = [...selected].filter(key => cards.has(key));
-    const downloadable = keys.filter(key => cards.get(key).item.selectable).length;
-    const cleanable = keys.filter(key => canClean(cards.get(key).item)).length;
-    text("selection-count", `Selected ${keys.length} items · Videos eligible for cleanup: ${cleanable} files`);
-    el("selection-input").value = keys.join(",");
-    for (const [key, view] of cards) {
-      view.card.classList.toggle("is-selected", selected.has(key));
-    }
-    for (const button of document.querySelectorAll("#gallery-form button[type=submit]")) {
-      button.disabled = submitting || !(button.value === "cleanup" ? cleanable : downloadable) ||
-        el("gallery-form").dataset.dav !== "1";
-    }
-  }
-  function showMedia(item) {
-    const element = document.createElement(item.kind === 2 ? "video" : "img");
-    element.src = `/preview/${item.key}/${item.kind === 2 ? "video" : "large"}`;
-    if (item.kind === 2) { element.controls = true; element.preload = "metadata"; }
-    else element.alt = item.title;
-    text("viewer-title", item.captured ? `${item.game} · ${item.captured}` : item.game);
-    el("viewer-title").title = item.title;
-    el("viewer-media").replaceChildren(element);
-    el("viewer").showModal();
-  }
-  function makeCard(item) {
-    const card = document.createElement("article");
-    card.className = "capture";
-    const open = document.createElement("button");
-    open.type = "button"; open.className = "preview"; open.title = "Open preview";
-    const img = document.createElement("img");
-    img.loading = "lazy"; img.alt = item.title; img.hidden = true;
-    open.append(img);
-    const kind = document.createElement("span");
-    kind.className = "capture-kind"; kind.textContent = item.kind === 2 ? "▶ Videos" : "Screenshots";
-    open.append(kind);
-    const badge = document.createElement("span");
-    badge.className = "capture-badge"; open.append(badge);
-    const body = document.createElement("div");
-    body.className = "capture-body";
-    const label = document.createElement("label");
-    const checkbox = document.createElement("input");
-    checkbox.type = "checkbox";
-    checkbox.addEventListener("change", () => {
-      if (checkbox.checked) selected.add(item.key); else selected.delete(item.key);
-      updateSelection();
-    });
-    const name = document.createElement("span"); name.className = "capture-name";
-    const game = document.createElement("span"); game.className = "capture-game";
-    const captured = document.createElement("small");
-    name.append(game, captured);
-    label.append(checkbox, name);
-    const states = document.createElement("div");
-    states.className = "capture-states";
-    const chips = Array.from({length: 4}, () => document.createElement("span"));
-    for (const row of [[chips[0], chips[2]], [chips[1], chips[3]]]) {
-      const line = document.createElement("div");
-      line.append(...row);
-      states.append(line);
-    }
-    body.append(label, states);
-    card.append(open, body);
-    el("capture-grid").append(card);
-    const view = {card, checkbox, badge, open, img, chips, item, name, game, captured, thumbMode: ""};
-    open.addEventListener("click", () => showMedia(view.item));
-    return view;
-  }
-  async function loadGallery() {
-    if (galleryLoading) return;
-    galleryLoading = true;
-    try {
-      const r = await fetch("/gallery.json", {cache: "no-store", signal: AbortSignal.timeout(5000)});
-      if (!r.ok) return;
-      const result = await r.json();
-      const incoming = new Set(result.items.map(item => item.key));
-      for (const [key, view] of cards) {
-        if (!incoming.has(key)) { view.card.remove(); cards.delete(key); selected.delete(key); }
-      }
-      for (const item of result.items) {
-        const view = cards.get(item.key) || makeCard(item);
-        if (!cards.has(item.key)) cards.set(item.key, view);
-        view.item = item;
-        view.name.title = item.title;
-        view.game.textContent = item.game;
-        view.captured.textContent = item.captured || "";
-        view.captured.hidden = !item.captured;
-        view.badge.textContent = item.saved ? "✓ Backed up" : "";
-        view.badge.hidden = !view.badge.textContent;
-        view.checkbox.disabled = !item.selectable && !canClean(item);
-        view.open.disabled = (!item.cloud || item.unavailable) && !item.local;
-        const thumb = item.cloud ? "cloud" : item.local && item.kind === 1 ? "local" : "";
-        if (view.thumbMode !== thumb) {
-          view.thumbMode = thumb;
-          view.img.hidden = !thumb;
-          if (thumb) view.img.src = `/preview/${item.key}/thumb`;
-          else view.img.removeAttribute("src");
-        }
-        const states = [
-          ["Cloud", item.cloud === null ? null : item.cloud && !item.unavailable, item.unavailable ? "Not uploaded by PlayStation" : ""],
-          ["Staging", item.local, ""],
-          ["Backup record", item.saved, ""],
-          ["Backup exists", item.remote === "present" ? true : item.remote === "missing" ? false : null, ""]
-        ];
-        states.forEach(([label, state, reason], i) => {
-          const meaning = reason || (state === true ? "Yes" : state === false ? "No" : "Unknown");
-          view.chips[i].textContent = `${state === true ? "✅" : state === false ? "❎" : "❔"}${label}`;
-          view.chips[i].title = `${label}: ${meaning}`;
-          view.chips[i].setAttribute("aria-label", `${label}: ${meaning}`);
-        });
-        if (view.checkbox.disabled) selected.delete(item.key);
-        view.checkbox.checked = selected.has(item.key);
-      }
-      galleryRev = result.revision;
-      applyFilter();
-      updateSelection();
-    } catch { /* Retry on the next update. */ }
-    finally { galleryLoading = false; }
-  }
-  el("select-all").addEventListener("click", () => {
-    for (const [key, view] of cards) if (!view.card.hidden && !view.checkbox.disabled) {
-      selected.add(key); view.checkbox.checked = true;
-    }
-    updateSelection();
-  });
-  el("clear-selection").addEventListener("click", () => {
-    selected.clear();
-    for (const view of cards.values()) view.checkbox.checked = false;
-    updateSelection();
-  });
-  el("select-cleanup").addEventListener("click", () => {
-    selected.clear();
-    for (const [key, view] of cards) {
-      view.checkbox.checked = !view.card.hidden && canClean(view.item);
-      if (view.checkbox.checked) selected.add(key);
-    }
-    updateSelection();
-  });
-  el("gallery-form").addEventListener("submit", async (event) => {
-    event.preventDefault();
-    const mode = event.submitter?.value;
-    const eligible = [...selected].filter(key => cards.has(key) &&
-      (mode === "cleanup" ? canClean(cards.get(key).item) : cards.get(key).item.selectable));
-    if (!mode || !eligible.length || submitting) return;
-    if (mode === "force" &&
-        !window.confirm(`Redownload the selected ${eligible.length} captures?`)) return;
-    if (mode === "cleanup" &&
-        !window.confirm(`Permanently delete the selected ${eligible.length} staged videos after verifying the backup copy? Files in the backup destination are not affected.`)) return;
-    submitting = true;
-    updateSelection();
-    text("selection-message", "Submitting task…");
-    try {
-      const res = await postForm("/selected", {mode, selection: eligible.join(",")});
-      text("selection-message", res.message);
-      showToast(res.message, !res.ok);
-    } catch {
-      text("selection-message", "Could not confirm submission. Check transfer activity before retrying.");
-    } finally {
-      submitting = false;
-      updateSelection();
-    }
-  });
-  el("viewer-close").addEventListener("click", () => el("viewer").close());
-  el("viewer").addEventListener("click", (e) => { if (e.target === el("viewer")) el("viewer").close(); });
-  el("viewer").addEventListener("close", () => el("viewer-media").replaceChildren());
-  update();
-})();
-""".encode()
-
-
-def page_en(message=""):
-    with LOCK:
-        st = localized_status(dict(STATUS), "en")
-    video, pic = st["counts"] or ("—", "—")
-    config = settings()
-    checked = "checked" if config.get("auto") else ""
-    photos_checked = "checked" if config.get("auto_photos") else ""
-    has_dav = (STATE / "webdav.cred").is_file()
-    storage_mode = config.get("storage_mode") or ("webdav" if has_dav else "local")
-    storage_ready = (storage_mode == "local" or (storage_mode == "webdav" and has_dav))
-    local_checked = "checked" if storage_mode == "local" else ""
-    webdav_checked = "checked" if storage_mode == "webdav" else ""
-    psn_state = "ok" if st["auth"] == "Signed in" else ("busy" if st["auth"] == "Checking" else "warn")
-    dav_state = "ok" if storage_ready else "warn"
-    alert_hidden = " hidden" if (psn_state == "ok" and storage_ready) else ""
-    storage_label = "Storage: local folder" if storage_mode == "local" else ("Storage: WebDAV" if has_dav else "Storage: not configured")
-    esc = html.escape
-    csrf = f'<input type="hidden" name="csrf" value="{CSRF}">'
-    notice = f'<p class="banner" role="status">{esc(message)}</p>' if message else ""
-    has_admin = (STATE / "admin-verifier.json").is_file()
-    admin_tab = '<button type="button" role="tab" data-tab="admin" aria-selected="false">Admin account</button>' if has_admin else ""
-    admin_panel = ""
-    if has_admin:
-        username = esc(admin_verifier()[0])
-        password_checked = "checked" if password_required(config) else ""
-        admin_panel = f"""<div class="settings-panel" data-panel="admin" hidden>
-<h3>Admin account and password</h3>
-<p class="panel-desc">This changes only the web admin login, not SSH, Sony, or WebDAV.</p>
-<form method="post" action="/web-password">{csrf}
-<label class="check-field"><input type="checkbox" name="required" {password_checked}><span>Require a password for LAN web access</span></label>
-<p class="panel-desc">When disabled, any device on the same LAN that can reach this page can manage the app. The existing password is kept for re-enabling protection.</p>
-<label class="field"><span>Current admin password</span><input name="current_password" type="password" autocomplete="current-password" required></label>
-<button class="ps-btn">Save access settings</button></form>
-<form method="post" action="/admin">{csrf}
-<label class="field"><span>New username</span><input name="username" autocomplete="username" value="{username}" required maxlength="32" pattern="[A-Za-z0-9_.\\-]+"></label>
-<label class="field"><span>Current admin password</span><input name="current_password" type="password" autocomplete="current-password" required></label>
-<label class="field"><span>New password (at least 12 characters)</span><input name="new_password" type="password" autocomplete="new-password" minlength="12" required></label>
-<label class="field"><span>Confirm new password</span><input name="confirm_password" type="password" autocomplete="new-password" minlength="12" required></label>
-<button class="ps-btn ps-btn-primary">Update admin account</button></form></div>"""
-    return f"""<!doctype html><html lang="en"><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>PS5 Media Gallery</title><style>
-:root{{
-  --bg:#060b16; --surface:rgba(16,24,42,.82); --card:rgba(22,33,56,.88);
-  --card-hover:rgba(30,44,74,.96); --line:rgba(255,255,255,.1);
-  --text:#f3f6fc; --muted:#97a6c2; --ps-blue:#0070d1; --ps-glow:#3b9eff;
-  --ok:#22c55e; --warn:#f59e0b; --danger:#ef4444;
-}}
-*{{box-sizing:border-box}}
-body{{
-  margin:0; min-height:100vh; color:var(--text);
-  font:15px/1.5 system-ui,sans-serif;
-  background:
-    radial-gradient(ellipse 85% 48% at 50% -12%, rgba(0,112,209,.32), transparent 65%),
-    radial-gradient(circle at 92% 85%, rgba(0,67,156,.18), transparent 45%),
-    linear-gradient(180deg, #081224 0%, #050912 100%);
-  background-attachment:fixed;
-}}
-a{{color:var(--ps-glow)}}
-[hidden]{{display:none !important}}
-.topbar{{
-  position:sticky; top:0; z-index:30;
-  background:rgba(7,13,26,.82); backdrop-filter:blur(18px); -webkit-backdrop-filter:blur(18px);
-  border-bottom:1px solid var(--line);
-}}
-.topbar-inner{{
-  max-width:1440px; margin:0 auto; padding:.75rem 1.25rem;
-  display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.75rem 1.25rem;
-}}
-.brand-group{{display:flex; flex-wrap:wrap; align-items:center; gap:.75rem}}
-.brand{{display:flex; align-items:center; gap:.6rem; font-size:1.1rem; font-weight:500; letter-spacing:.02em; margin:0}}
-.brand-mark{{
-  width:2rem; height:2rem; border-radius:.55rem; display:grid; place-items:center;
-  background:linear-gradient(135deg, #0070d1, #003b8e);
-  box-shadow:0 4px 14px rgba(0,112,209,.45);
-}}
-.brand-mark svg{{width:1.15rem; height:1.15rem; fill:white}}
-.status-pills{{display:flex; flex-wrap:wrap; align-items:center; gap:.45rem}}
-.pill{{
-  display:inline-flex; align-items:center; gap:.4rem; padding:.3rem .72rem;
-  border-radius:999px; font-size:.82rem; color:var(--text);
-  background:rgba(255,255,255,.06); border:1px solid var(--line);
-}}
-button.pill{{cursor:pointer; font:inherit; font-size:.82rem; transition:.18s ease}}
-button.pill:hover{{background:rgba(255,255,255,.12); border-color:rgba(255,255,255,.28)}}
-.dot{{width:.5rem; height:.5rem; border-radius:50%; background:var(--muted); flex-shrink:0}}
-.pill[data-state=ok] .dot{{background:var(--ok); box-shadow:0 0 8px rgba(34,197,94,.6)}}
-.pill[data-state=warn] .dot{{background:var(--warn); box-shadow:0 0 8px rgba(245,158,11,.6)}}
-.pill[data-state=busy] .dot{{background:var(--ps-glow)}}
-.header-actions{{display:flex; flex-wrap:wrap; align-items:center; gap:.5rem}}
-.switch-pill{{
-  display:inline-flex; align-items:center; gap:.5rem; padding:.32rem .75rem;
-  border-radius:999px; background:rgba(255,255,255,.06); border:1px solid var(--line);
-  font-size:.84rem; cursor:pointer; user-select:none;
-}}
-.switch-pill input{{
-  appearance:none; width:2.1rem; height:1.15rem; border-radius:999px; margin:0;
-  background:rgba(255,255,255,.2); position:relative; cursor:pointer; transition:.2s ease;
-}}
-.switch-pill input::after{{
-  content:""; position:absolute; top:.14rem; left:.16rem; width:.86rem; height:.86rem;
-  border-radius:50%; background:white; transition:.2s ease;
-}}
-.switch-pill input:checked{{background:var(--ps-blue)}}
-.switch-pill input:checked::after{{transform:translateX(.92rem)}}
-.ps-btn{{
-  display:inline-flex; align-items:center; justify-content:center; gap:.35rem;
-  padding:.46rem .95rem; border-radius:999px; border:1px solid rgba(255,255,255,.16);
-  background:rgba(255,255,255,.08); color:var(--text); font:inherit; font-size:.86rem;
-  text-decoration:none; cursor:pointer; transition:all .18s ease; position:relative;
-}}
-.ps-btn:hover:not(:disabled){{
-  background:rgba(255,255,255,.16); border-color:rgba(255,255,255,.5);
-  box-shadow:0 0 14px rgba(59,158,255,.22);
-}}
-.ps-btn:focus-visible{{outline:2px solid white; outline-offset:2px}}
-.ps-btn:disabled{{opacity:.38; cursor:not-allowed}}
-.ps-btn-primary{{
-  background:linear-gradient(135deg, #0078e2, #0057b8); border-color:rgba(120,192,255,.55);
-  color:white; font-weight:500;
-}}
-.ps-btn-primary:hover:not(:disabled){{
-  background:linear-gradient(135deg, #1289f5, #0064d1); border-color:white;
-  box-shadow:0 0 18px rgba(0,112,209,.55);
-}}
-.ps-btn-danger{{
-  border-color:rgba(239,68,68,.42); color:#fecaca; background:rgba(239,68,68,.12);
-}}
-.ps-btn-danger:hover:not(:disabled){{
-  background:rgba(239,68,68,.26); border-color:#f87171; box-shadow:0 0 14px rgba(239,68,68,.32);
-}}
-.ps-btn-sm{{padding:.34rem .75rem; font-size:.8rem}}
-.alert-dot{{
-  width:.48rem; height:.48rem; border-radius:50%; background:var(--warn);
-  box-shadow:0 0 8px var(--warn);
-}}
-.badge-count{{
-  display:inline-flex; align-items:center; justify-content:center; min-width:1.25rem;
-  height:1.25rem; padding:0 .35rem; border-radius:999px; font-size:.74rem;
-  background:rgba(255,255,255,.16); color:white;
-}}
-.badge-count[data-alert="1"]{{background:var(--warn); color:#09111f; font-weight:600}}
-.shell{{max-width:1440px; margin:0 auto; padding:1rem 1.25rem 2.5rem}}
-.banner{{
-  margin:0 0 1rem; padding:.75rem 1rem; border-radius:.85rem;
-  background:rgba(0,112,209,.2); border:1px solid rgba(59,158,255,.45);
-}}
-.status-strip{{
-  background:var(--surface); border:1px solid var(--line); border-radius:1rem;
-  padding:.8rem 1.05rem; margin-bottom:1.1rem; backdrop-filter:blur(12px);
-}}
-.strip-row{{
-  display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.75rem;
-}}
-.job-summary{{display:flex; align-items:center; gap:.65rem; min-width:0; flex:1}}
-.job-dot{{width:.58rem; height:.58rem; border-radius:50%; background:var(--ok); flex-shrink:0}}
-.job-dot[data-busy="1"]{{background:var(--ps-glow); box-shadow:0 0 10px var(--ps-glow)}}
-.job-text{{min-width:0}}
-.job-text strong{{display:block; font-weight:500; font-size:.92rem; overflow-wrap:anywhere}}
-.job-meta{{display:flex; flex-wrap:wrap; gap:.4rem .85rem; color:var(--muted); font-size:.78rem}}
-.progress-box{{
-  margin-top:.8rem; padding-top:.8rem; border-top:1px solid var(--line);
-  display:grid; gap:.55rem;
-}}
-.progress-line{{display:flex; flex-wrap:wrap; justify-content:space-between; gap:.4rem; font-size:.82rem; color:var(--muted)}}
-.progress-line strong{{color:var(--text); font-weight:500}}
-#file-name{{overflow-wrap:anywhere; color:var(--text)}}
-progress{{
-  width:100%; height:.55rem; appearance:none; border:0; border-radius:999px;
-  overflow:hidden; background:rgba(255,255,255,.1);
-}}
-progress::-webkit-progress-bar{{background:rgba(255,255,255,.1); border-radius:999px}}
-progress::-webkit-progress-value{{background:linear-gradient(90deg,#0070d1,#4db2ff); border-radius:999px}}
-progress::-moz-progress-bar{{background:linear-gradient(90deg,#0070d1,#4db2ff); border-radius:999px}}
-.task-panel{{margin-top:.85rem; padding-top:.85rem; border-top:1px solid var(--line)}}
-.task-panel details{{
-  background:rgba(255,255,255,.04); border:1px solid var(--line); border-radius:.75rem;
-  padding:.6rem .85rem; margin:.45rem 0;
-}}
-.task-panel summary{{cursor:pointer; font-size:.86rem}}
-.task-note{{margin:.45rem 0; color:var(--muted); font-size:.83rem}}
-.task-failures{{margin:.5rem 0 0; padding-left:1.2rem; color:#fca5a5; font-size:.82rem}}
-.gallery-section{{
-  background:var(--surface); border:1px solid var(--line); border-radius:1.15rem;
-  padding:1rem 1.15rem 1.25rem;
-}}
-.gallery-toolbar{{
-  display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.75rem;
-  padding-bottom:.9rem; border-bottom:1px solid var(--line);
-}}
-.filter-tabs{{display:flex; flex-wrap:wrap; gap:.35rem}}
-.filter-tab{{
-  padding:.36rem .82rem; border-radius:999px; border:1px solid transparent;
-  background:transparent; color:var(--muted); font:inherit; font-size:.85rem; cursor:pointer;
-  transition:.16s ease;
-}}
-.filter-tab:hover{{color:var(--text); background:rgba(255,255,255,.07)}}
-.filter-tab[aria-pressed=true]{{
-  background:white; color:#071122; font-weight:500; box-shadow:0 2px 12px rgba(255,255,255,.22);
-}}
-.action-bar{{
-  display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.65rem;
-  margin-top:.85rem;
-}}
-.action-group{{display:flex; flex-wrap:wrap; align-items:center; gap:.45rem}}
-.selection-meta{{color:var(--muted); font-size:.83rem; margin-left:.2rem}}
-#selection-message{{margin:.45rem 0 0; font-size:.84rem; color:var(--ps-glow); min-height:1.2em}}
-.captures{{
-  display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr));
-  gap:1rem; margin-top:.9rem;
-}}
-.capture{{
-  min-width:0; background:var(--card); border:1px solid var(--line); border-radius:.9rem;
-  overflow:hidden; transition:transform .18s ease, border-color .18s ease, box-shadow .18s ease;
-}}
-.capture:hover{{
-  transform:translateY(-2px); background:var(--card-hover);
-  border-color:rgba(255,255,255,.32); box-shadow:0 10px 26px rgba(0,0,0,.42);
-}}
-.capture.is-selected{{
-  border-color:white;
-  box-shadow:0 0 0 1px rgba(255,255,255,.9), 0 0 22px rgba(0,112,209,.55);
-}}
-.preview{{
-  position:relative; display:block; width:100%; aspect-ratio:16/9; margin:0; padding:0;
-  background:#0a1326; overflow:hidden; border:0; border-radius:0; cursor:pointer;
-}}
-.preview:disabled{{cursor:default; opacity:.65}}
-.preview img{{width:100%; height:100%; object-fit:cover; display:block; transition:transform .28s ease}}
-.capture:hover .preview:not(:disabled) img{{transform:scale(1.03)}}
-.preview::after{{
-  content:""; position:absolute; inset:auto 0 0 0; height:42%;
-  background:linear-gradient(transparent, rgba(5,10,22,.72)); pointer-events:none;
-}}
-.capture-kind,.capture-badge{{
-  position:absolute; z-index:2; padding:.18rem .46rem; border-radius:999px;
-  font-size:.7rem; color:white; backdrop-filter:blur(8px);
-}}
-.capture-kind{{left:.45rem; bottom:.45rem; background:rgba(8,15,30,.72); border:1px solid rgba(255,255,255,.15)}}
-.capture-badge{{right:.45rem; top:.45rem; background:rgba(16,120,76,.86); border:1px solid rgba(110,231,183,.35)}}
-.capture-body{{padding:.6rem .68rem .68rem}}
-.capture label{{display:flex; gap:.5rem; align-items:flex-start; cursor:pointer}}
-.capture input[type=checkbox]{{
-  width:1.05rem; height:1.05rem; margin:.16rem 0 0; accent-color:var(--ps-blue); flex-shrink:0; cursor:pointer;
-}}
-.capture-name{{min-width:0; flex:1}}
-.capture-game,.capture-name small:not([hidden]){{
-  display:block; overflow:hidden; white-space:nowrap; text-overflow:ellipsis;
-}}
-.capture-game{{font-size:.86rem; font-weight:400; color:var(--text)}}
-.capture-name small{{font-size:.77rem; color:var(--muted); font-variant-numeric:tabular-nums; margin-top:.08rem}}
-.capture-states{{
-  display:grid; gap:.2rem; margin-top:.5rem; padding-top:.45rem;
-  border-top:1px solid rgba(255,255,255,.07); color:#c9d6eb; font-size:.74rem;
-}}
-.capture-states div{{display:grid; grid-template-columns:4.8em 1fr; gap:.45rem; white-space:nowrap}}
-.gallery-footer{{margin-top:1rem; color:var(--muted); font-size:.8rem}}
-.empty-note{{color:var(--muted); font-size:.9rem; margin:.9rem 0}}
-dialog{{
-  padding:0; color:var(--text); background:#0c1528; border:1px solid rgba(255,255,255,.16);
-  border-radius:1.15rem; box-shadow:0 24px 64px rgba(0,0,0,.72); max-width:min(95vw,66rem);
-}}
-dialog::backdrop{{background:rgba(3,7,16,.78); backdrop-filter:blur(6px)}}
-.viewer-box{{padding:1rem 1.15rem 1.15rem}}
-.viewer-head{{display:flex; align-items:center; justify-content:space-between; gap:1rem; margin-bottom:.75rem}}
-#viewer-media img,#viewer-media video{{display:block; max-width:100%; max-height:76vh; margin:auto; border-radius:.65rem; background:black}}
-#settings-dialog{{width:min(94vw,48rem)}}
-.settings-shell{{display:grid; grid-template-columns:12.5rem 1fr; min-height:24rem}}
-.settings-nav{{
-  background:rgba(6,11,22,.72); border-right:1px solid var(--line); padding:1rem .75rem;
-  display:flex; flex-direction:column; gap:.35rem;
-}}
-.settings-nav h2{{font-size:.95rem; font-weight:500; margin:.2rem .55rem .7rem; color:var(--muted)}}
-.settings-nav button{{
-  text-align:left; padding:.58rem .78rem; border-radius:.65rem; border:1px solid transparent;
-  background:transparent; color:var(--muted); font:inherit; font-size:.88rem; cursor:pointer;
-}}
-.settings-nav button:hover{{background:rgba(255,255,255,.06); color:var(--text)}}
-.settings-nav button[aria-selected=true]{{
-  background:rgba(0,112,209,.25); border-color:rgba(59,158,255,.55); color:white; font-weight:500;
-}}
-.settings-main{{padding:1.1rem 1.3rem 1.3rem; display:flex; flex-direction:column}}
-.settings-top{{display:flex; justify-content:space-between; align-items:center; margin-bottom:.6rem}}
-.settings-panel h3{{margin:.1rem 0 .35rem; font-size:1.05rem; font-weight:500}}
-.panel-desc{{margin:0 0 .9rem; color:var(--muted); font-size:.84rem}}
-.step-links{{display:flex; flex-wrap:wrap; gap:.55rem; margin-bottom:1rem}}
-.field{{display:block; margin-bottom:.8rem}}
-.field span{{display:block; font-size:.82rem; color:var(--muted); margin-bottom:.28rem}}
-.field input{{
-  width:100%; padding:.58rem .75rem; border-radius:.6rem; color:var(--text);
-  background:rgba(5,10,22,.75); border:1px solid rgba(255,255,255,.16); font:inherit;
-}}
-.field input:focus{{outline:2px solid var(--ps-glow); border-color:transparent}}
-.check-field{{display:flex; gap:.5rem; align-items:center; margin:.4rem 0 1rem; font-size:.83rem; color:var(--muted); cursor:pointer}}
-.check-field input{{accent-color:var(--ps-blue); width:1rem; height:1rem}}
-#settings-message{{min-height:1.25em; margin:.7rem 0 0; font-size:.84rem; color:var(--ps-glow)}}
-#settings-message[data-tone=ok]{{color:#86efac}}
-#settings-message[data-tone=error]{{color:#fca5a5}}
-#toast{{
-  position:fixed; right:1.2rem; bottom:1.2rem; z-index:60; max-width:min(90vw,24rem);
-  padding:.72rem 1rem; border-radius:.85rem; background:rgba(12,22,42,.95);
-  border:1px solid rgba(59,158,255,.55); color:white; font-size:.86rem;
-  box-shadow:0 12px 32px rgba(0,0,0,.55);
-}}
-#toast[data-tone=error]{{border-color:rgba(239,68,68,.7); color:#fecaca}}
-@media (max-width:740px){{
-  .topbar-inner,.shell{{padding-left:.85rem; padding-right:.85rem}}
-  .captures{{grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:.7rem}}
-  .settings-shell{{grid-template-columns:1fr}}
-  .settings-nav{{border-right:0; border-bottom:1px solid var(--line); flex-direction:row; flex-wrap:wrap; align-items:center}}
-  .settings-nav h2{{width:100%; margin-bottom:.3rem}}
-}}
-</style>
-<header class="topbar"><div class="topbar-inner">
-  <div class="brand-group">
-    <h1 class="brand"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6zm6 3.5v5l4.5-2.5L10 9.5z"/></svg></span>PS5 Media Gallery</h1>
-    <div class="status-pills">
-      <button type="button" class="pill" id="psn-pill" data-state="{psn_state}" data-open-settings="sony" title="Open Sony sign-in settings"><span class="dot"></span>PSN <strong id="psn-auth">{esc(st['auth'])}</strong></button>
-      <button type="button" class="pill" id="dav-pill" data-state="{dav_state}" data-open-settings="dav" title="Open storage settings"><span class="dot"></span><span id="dav-pill-label">{storage_label}</span></button>
-      <span class="pill">Videos <strong id="cloud-videos">{video}</strong> · Screenshots <strong id="cloud-pictures">{pic}</strong></span>
-    </div>
-  </div>
-  <div class="header-actions"><nav aria-label="Language" class="status-pills"><a class="ps-btn ps-btn-sm" href="/language/en" lang="en">EN</a><a class="ps-btn ps-btn-sm" href="/language/zh" lang="zh-CN">&#20013;&#25991;</a></nav>
-    <label class="switch-pill" title="Check for newly uploaded videos every five minutes"><input type="checkbox" id="auto-toggle" {checked}><span>Auto-download videos</span></label>
-    <label class="switch-pill" title="Check for newly uploaded screenshots every five minutes"><input type="checkbox" id="auto-photos-toggle" {photos_checked}><span>Auto-download screenshots</span></label>
-    <button type="button" class="ps-btn ps-btn-sm" id="btn-check-cloud">Refresh cloud</button>
-    <button type="button" class="ps-btn ps-btn-sm" id="btn-check-dav">Check backup</button>
-    <button type="button" class="ps-btn ps-btn-primary ps-btn-sm" data-open-settings="sony">System Settings<span class="alert-dot" id="settings-alert-dot"{alert_hidden}></span></button>
-  </div>
-</div></header>
-
-<main class="shell">{notice}
-<section class="status-strip" aria-label="Transfer activity and task history">
-  <div class="strip-row">
-    <div class="job-summary">
-      <span class="job-dot" id="job-dot" data-busy="{int(st['busy'])}"></span>
-      <div class="job-text">
-        <strong id="job-result">{esc(st['job'])}</strong>
-        <div class="job-meta">
-          <span>Last updated: <span id="job-time">{esc(st['last'])}</span></span>
-          <span>Backup check: <span id="dav-check-state">{esc(st['dav_status'])}</span></span>
-          <span id="progress-connection"></span>
-        </div>
-      </div>
-    </div>
-    <button type="button" class="ps-btn ps-btn-sm" id="toggle-tasks" aria-expanded="false">Task history <span class="badge-count" id="task-badge" hidden>0</span></button>
-  </div>
-  <div id="transfer-details" class="progress-box" hidden>
-    <div class="progress-line"><strong id="job-items"></strong></div>
-    <progress id="job-bar" aria-label="Overall task progress"></progress>
-    <div id="file-details" hidden>
-      <div class="progress-line"><strong id="file-stage"></strong><span id="file-size"></span></div>
-      <div class="progress-line"><span id="file-name"></span></div>
-      <progress id="file-bar" aria-label="Current file progress"></progress>
-    </div>
-  </div>
-  <div id="task-panel" class="task-panel" hidden>
-    <button type="button" class="ps-btn ps-btn-sm" id="clear-task-failures">Clear failure history</button>
-    <p id="task-message" role="status"></p>
-    <p id="task-empty" class="empty-note">Loading tasks…</p>
-    <div id="task-history"></div>
-  </div>
-</section>
-
-<section class="gallery-section">
-  <div class="gallery-toolbar">
-    <div class="filter-tabs" role="group" aria-label="Filter captures">
-      <button type="button" class="filter-tab" data-filter="all" aria-pressed="true">All</button>
-      <button type="button" class="filter-tab" data-filter="video" aria-pressed="false">Videos</button>
-      <button type="button" class="filter-tab" data-filter="photo" aria-pressed="false">Screenshots</button>
-      <button type="button" class="filter-tab" data-filter="unsaved" aria-pressed="false">Not backed up</button>
-      <button type="button" class="filter-tab" data-filter="local" aria-pressed="false">Staged</button>
-    </div>
-    <div class="action-group">
-      <button type="button" class="ps-btn ps-btn-sm" id="select-all">Select all</button>
-      <button type="button" class="ps-btn ps-btn-sm" id="select-cleanup">Select cleanable staged videos</button>
-      <button type="button" class="ps-btn ps-btn-sm" id="clear-selection">Clear selection</button>
-      <span class="selection-meta" id="selection-count">Selected 0 items</span>
-    </div>
-  </div>
-  <form method="post" id="gallery-form" action="/selected" data-dav="{int(storage_ready)}">{csrf}
-    <input type="hidden" name="selection" id="selection-input">
-    <div class="action-bar">
-      <div class="action-group">
-        <button type="submit" class="ps-btn ps-btn-primary" name="mode" value="selected" disabled>Download selected</button>
-        <button type="submit" class="ps-btn" name="mode" value="force" disabled>Force redownload</button>
-        <button type="submit" class="ps-btn ps-btn-danger" name="mode" value="cleanup" disabled>Clean staging</button>
-      </div>
-      <span id="selection-message" role="status"></span>
-    </div>
-  </form>
-  <p id="gallery-empty" class="empty-note">Loading captures…</p>
-  <div class="captures" id="capture-grid"></div>
-  <footer class="gallery-footer">Only captures still in the Sony cloud can be downloaded. Captures go to a staging folder first, then to the destination chosen in Storage. Clean staging removes staged files only after the backup copy is verified; screenshots, backup files, and history are kept.</footer>
-</section>
-</main>
-
-<dialog id="viewer"><div class="viewer-box">
-  <div class="viewer-head"><strong id="viewer-title"></strong><button id="viewer-close" class="ps-btn ps-btn-sm" type="button">Close</button></div>
-  <div id="viewer-media"></div>
-</div></dialog>
-
-<dialog id="settings-dialog" aria-label="System Settings"><div class="settings-shell">
-  <nav class="settings-nav" role="tablist">
-    <h2>System Settings</h2>
-    <button type="button" role="tab" data-tab="sony" aria-selected="true">Sony sign-in</button>
-    <button type="button" role="tab" data-tab="dav" aria-selected="false">WebDAV storage</button>
-    {admin_tab}
-  </nav>
-  <div class="settings-main">
-    <div class="settings-top"><span class="panel-desc" style="margin:0">Accounts and storage</span><button type="button" class="ps-btn ps-btn-sm" id="settings-close">Close</button></div>
-    <div class="settings-panel" data-panel="sony">
-      <h3>Sony sign-in</h3>
-      <p class="panel-desc">Current status: <strong id="psn-auth-modal">{esc(st['auth'])}</strong>.After signing in, copy the npsso value from the JSON and import it.</p>
-      <div class="step-links">
-        <a class="ps-btn ps-btn-sm" target="_blank" rel="noopener noreferrer" href="https://id.sonyentertainmentnetwork.com/id/management_ca/">1. Sign in to Sony</a>
-        <a class="ps-btn ps-btn-sm" target="_blank" rel="noopener noreferrer" href="https://ca.account.sony.com/api/v1/ssocookie">2. Open Sony session endpoint</a>
-      </div>
-      <form method="post" action="/login">{csrf}
-        <label class="field"><span>3. Paste the npsso value</span><input name="npsso" type="password" autocomplete="off" required maxlength="4096"></label>
-        <button class="ps-btn ps-btn-primary">Import session</button>
-      </form>
-    </div>
-    <div class="settings-panel" data-panel="dav" hidden>
-      <h3>Storage</h3>
-      <p class="panel-desc"><span id="dav-config-state"></span>Captures go to a staging folder first, then to the destination chosen below; pick one of the two destinations.</p>
-      <form method="post" action="/storage">{csrf}
-        <span id="storage-path" hidden>{esc(str(MEDIA_DIR))}</span>
-        <label class="check-field"><input type="radio" name="storage_mode" value="local" {local_checked}><span>Copy to a folder ({esc(str(MEDIA_DIR))}; fixed to /data/media in Docker, MEDIA_DIR overrides script deployments)）</span></label>
-        <label class="check-field"><input type="radio" name="storage_mode" value="webdav" {webdav_checked}><span>Export to WebDAV</span></label>
-        <div id="webdav-fields" hidden>
-          <label class="field"><span>Destination folder URL</span><input name="url" type="url" placeholder="https://nas.example/dav/PS5/"></label>
-          <label class="field"><span>Username</span><input name="user" autocomplete="off"></label>
-          <label class="field"><span>Password</span><input name="password" type="password" autocomplete="new-password"></label>
-          <label class="check-field"><input type="checkbox" name="allow_http"><span>Allow LAN HTTP (credentials are not encrypted)</span></label>
-        </div>
-        <button class="ps-btn ps-btn-primary">Save storage settings</button>
-      </form>
-    </div>
-    {admin_panel}
-    <p id="settings-message" role="status"></p>
-  </div>
-</div></dialog>
-
-<div id="toast" role="status" hidden></div>
-<script src="/progress.js" defer></script></html>""".encode()
-
-
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, *_args):
         pass
 
-    def language(self):
-        for pair in self.headers.get("Cookie", "").split(";"):
-            name, _, value = pair.strip().partition("=")
-            if name == "psclips_lang" and value in ("en", "zh"):
-                return value
-        return "zh" if self.headers.get("Accept-Language", "").split(",")[0].lower().startswith("zh") else "en"
-
-    def switch_language(self, language):
-        secure = "; Secure" if getattr(self.server, "lan", False) else ""
-        self.send_response(303)
-        self.send_header("Location", "/")
-        self.send_header("Set-Cookie", f"psclips_lang={language}; Path=/; SameSite=Strict; HttpOnly{secure}")
-        self.send_header("Cache-Control", "no-store")
-        self.send_header("Content-Length", "0")
-        self.end_headers()
-
     def reply(self, status=200, notice=""):
-        language = self.language()
-        render = page_en if language == "en" else page
-        self.send_data(render(tr(notice, language)), "text/html; charset=utf-8", status=status)
+        self.send_data(page(notice), "text/html; charset=utf-8", status=status)
 
     def redirect_home(self):
         self.send_response(303)
@@ -3276,7 +2268,7 @@ class Handler(BaseHTTPRequestHandler):
             has_dav = (STATE / "webdav.cred").is_file()
             mode = config.get("storage_mode") or ("webdav" if has_dav else "local")
             ready = mode == "local" or (mode == "webdav" and has_dav)
-            payload = {"message": tr(notice, self.language()), "storage_mode": mode, "storage_ready": ready,
+            payload = {"message": notice, "storage_mode": mode, "storage_ready": ready,
                        "has_dav": has_dav,
                        "auto": bool(config.get("auto")), "auto_photos": bool(config.get("auto_photos"))}
             self.send_data(json.dumps(payload).encode(), "application/json", status=status)
@@ -3357,8 +2349,6 @@ class Handler(BaseHTTPRequestHandler):
                 self.serve_preview(*preview.groups())
             finally:
                 PREVIEW_SLOTS.release()
-        elif self.path in ("/language/en", "/language/zh"):
-            self.switch_language(self.path.rsplit("/", 1)[1])
         elif self.path == "/selected":
             self.redirect_home()
         elif self.path == "/gallery.json":
@@ -3368,7 +2358,7 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_error(503)
         elif self.path == "/tasks.json":
             try:
-                self.send_data(json.dumps(localized_tasks(task_payload(), self.language())).encode(), "application/json")
+                self.send_data(json.dumps(task_payload()).encode(), "application/json")
             except sqlite3.Error:
                 self.send_error(503)
         elif self.path == "/status.json":
@@ -3385,10 +2375,9 @@ class Handler(BaseHTTPRequestHandler):
                                          or (mode == "webdav" and snapshot["has_dav"]))
             snapshot["auto"] = bool(config.get("auto"))
             snapshot["auto_photos"] = bool(config.get("auto_photos"))
-            self.send_data(json.dumps(localized_status(snapshot, self.language())).encode(), "application/json")
+            self.send_data(json.dumps(snapshot).encode(), "application/json")
         elif self.path == "/progress.js":
-            self.send_data(PROGRESS_SCRIPT_EN if self.language() == "en" else PROGRESS_SCRIPT,
-                           "text/javascript; charset=utf-8")
+            self.send_data(PROGRESS_SCRIPT, "text/javascript; charset=utf-8")
         else:
             self.reply()
 
@@ -3642,20 +2631,18 @@ def directly_connected_lan(peer, local):
     return False
 
 
-class LanServer(socketserver.ThreadingMixIn, socketserver.TCPServer):
+class _TcpBase(socketserver.ThreadingMixIn, socketserver.TCPServer):
+    """Shared TCP plumbing for the LAN-TLS and plain-HTTP listeners."""
+
     daemon_threads = True
     allow_reuse_address = True
     request_queue_size = 64
     lan = True
 
-    def __init__(self):
+    def __init__(self, address):
         self.dns_name = os.uname().nodename.lower()
-        admin_verifier()
-        self.context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
-        self.context.minimum_version = ssl.TLSVersion.TLSv1_2
-        self.context.load_cert_chain(STATE / "lan-tls.crt", STATE / "lan-tls.key")
         self.slots = threading.BoundedSemaphore(24)
-        super().__init__(("0.0.0.0", PORT), Handler)
+        super().__init__(address, Handler)
 
     def verify_request(self, sock, address):
         try:
@@ -3674,14 +2661,13 @@ class LanServer(socketserver.ThreadingMixIn, socketserver.TCPServer):
             raise
 
     def process_request_thread(self, sock, address):
+        # Slot release stays with the concrete subclass: the TLS listener owns
+        # the wrapped connection and must not release twice.
         try:
             sock.settimeout(10)
-            with self.context.wrap_socket(sock, server_side=True) as conn:
-                super().process_request_thread(conn, address)
+            super().process_request_thread(sock, address)
         except (OSError, ValueError):
             self.shutdown_request(sock)
-        finally:
-            self.slots.release()
 
 
 def reachable_client(peer, local):
@@ -3696,13 +2682,32 @@ def reachable_client(peer, local):
     return directly_connected_lan(peer, local)
 
 
-class HttpServer(LanServer):
+class LanServer(_TcpBase):
+    """HTTPS listener for script deployments (self-signed LAN certificate)."""
+
+    def __init__(self):
+        super().__init__(("0.0.0.0", PORT))
+        admin_verifier()
+        self.context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        self.context.minimum_version = ssl.TLSVersion.TLSv1_2
+        self.context.load_cert_chain(STATE / "lan-tls.crt", STATE / "lan-tls.key")
+
+    def process_request_thread(self, sock, address):
+        try:
+            sock.settimeout(10)
+            with self.context.wrap_socket(sock, server_side=True) as conn:
+                super().process_request_thread(conn, address)
+        except (OSError, ValueError):
+            self.shutdown_request(sock)
+        finally:
+            self.slots.release()
+
+
+class HttpServer(_TcpBase):
     """Plain-HTTP listener for container deployments (env PORT)."""
 
     def __init__(self, port):
-        self.dns_name = os.uname().nodename.lower()
-        self.slots = threading.BoundedSemaphore(24)
-        socketserver.TCPServer.__init__(self, ("0.0.0.0", port), Handler)
+        super().__init__(("0.0.0.0", port))
 
     def verify_request(self, sock, address):
         try:
@@ -3752,7 +2757,7 @@ def main():
     if socket_server is not None:
         def serve_socket():
             with socket_server as server:
-                SOCKET.chmod(0o660)
+                SOCKET.chmod(0o600)
                 server.serve_forever()
         threads.append(serve_socket)
     if (STATE / "admin-verifier.json").is_file() and (STATE / "lan-tls.crt").is_file():
