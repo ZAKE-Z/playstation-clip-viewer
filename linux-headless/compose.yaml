@@ -6,7 +6,7 @@ services:
     environment:
       PORT: "8095"
       # 可选代理：
-      # PSCLIPS_PROXY: http://192.168.123.30:7890
+      # PSCLIPS_PROXY: http://proxy.example:3128
     volumes:
       # 必选：素材保存目录，映射到宿主机（NAS）路径
       - ./ps5-media:/data/media
